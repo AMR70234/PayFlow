@@ -11,7 +11,7 @@ PayFlow is a USDC escrow application for freelancers, clients, and small teams. 
 
 The app is configured for **Arc Mainnet** (chain ID 5042) and moves real USDC. Connect a wallet on Arc Mainnet and use small amounts: the contract has **not had an independent security audit**.
 
-**Live app:** https://arc-studio-12be776d0a2047c4abcc8441.vercel.app
+**Live app:** https://payflow-escrow.vercel.app
 **Mainnet contract:** `0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0`
 [View on Arc Explorer](https://explorer.arc.io/address/0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0)
 
@@ -21,12 +21,25 @@ An earlier Testnet deployment (`0x100b29f17ee15e685c006d3cd067737d99060a22`, cha
 
 An earlier first-version contract (`0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`) lacked the funding-deadline check, the 280-byte description limit, the USDC code check and the paginated getters. It is superseded: do not use it. It held no funds when it was retired.
 
+## Verified Mainnet payment
+
+One complete payment (0.1 USDC, payment #2) went through the contract above on Arc Mainnet:
+
+| Step | Transaction |
+|------|-------------|
+| Create | [`0xa85192da...201973`](https://explorer.arc.io/tx/0xa85192da006fc11f1f91eae277538f392f307978f7a61e3a995b9a2268201973) |
+| Deposit | [`0xb6135950...52b802`](https://explorer.arc.io/tx/0xb613595097f9dd1d1d73e09354d27eee4ff8264be9f0712489135b587e52b802) |
+| Release | [`0x353406a8...37947`](https://explorer.arc.io/tx/0x353406a8da3a6f0c22e4fe37adce4f0445be9dcbd6a2598a851944675de37947) |
+| Claim | [`0x54f71228...39397f`](https://explorer.arc.io/tx/0x54f712280d70d35231d91edf8c4b748bed8484c068124b2013e8adb05e39397f) |
+
+After the claim, the payment status is Claimed and the contract holds 0 USDC. This is a small test with two wallets controlled by the author.
+
 ## Features
 
 - Create a payment with recipient, amount, description and deadline, then fund, release, claim or refund it.
 - **Request links:** generate a link that opens PayFlow with the recipient, amount and note already filled in. The payer still reviews every field and confirms in their own wallet.
 - **Receipts:** print or save any payment as a PDF from its detail page.
-- **Deadline shortcuts:** pick 1 day, 3 days, 1 week, 2 weeks or 30 days when creating a payment.
+- **Deadline shortcuts:** pick 10 minutes, 1 hour, 1 day, 3 days, 1 week, 2 weeks or 30 days when creating a payment. The app requires a deadline at least 5 minutes away, because the contract rejects deposits after it.
 - **Time left:** each payment explains what its deadline means right now and how long is left.
 - **Search:** find a payment by description, address or #id in My Payments.
 - **Review before you send:** a confirmation screen shows the full recipient address, amount, description and deadline before a payment is created, with an extra warning for large amounts.
@@ -208,7 +221,7 @@ This project was built end-to-end in Arc Studio, starting from a blank project:
 | Public app URL | DONE (Vercel) |
 | Public GitHub repository | DONE |
 | Arc Mainnet deployment | DONE (`0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0`, hardened version) |
-| USDC moved through the Mainnet contract | **Pending for the new contract.** The earlier transaction went through the superseded first version. |
+| USDC moved through the Mainnet contract | DONE: a full payment cycle, see "Verified Mainnet payment" above |
 | Independent security audit | **NOT DONE.** Do not use large amounts. |
 
 See `docs/SUBMISSION_CHECKLIST.md` for the full itemized checklist.
