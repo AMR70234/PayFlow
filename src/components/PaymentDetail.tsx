@@ -349,8 +349,27 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
             Available Actions
           </h2>
 
+          {/* Payer: deadline passed before funding, so the deposit would be rejected */}
+          {isPayer && payment.status === PaymentStatus.Created && expired && (
+            <div
+              className="space-y-1 rounded-2xl p-4"
+              style={{
+                background: 'rgba(232,105,122,0.07)',
+                border: '1px solid rgba(232,105,122,0.2)',
+              }}
+            >
+              <div className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
+                This payment can no longer be funded
+              </div>
+              <div className="text-xs" style={{ color: 'var(--muted)' }}>
+                The deadline passed before any USDC was deposited, and the contract rejects deposits after
+                the deadline. Nothing was locked. Create a new payment with a later deadline.
+              </div>
+            </div>
+          )}
+
           {/* Payer: Fund */}
-          {isPayer && payment.status === PaymentStatus.Created && (
+          {isPayer && payment.status === PaymentStatus.Created && !expired && (
             <div
               className="space-y-3 rounded-2xl p-4"
               style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}

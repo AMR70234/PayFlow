@@ -20,25 +20,37 @@ interface CreatePaymentProps {
   prefill?: PaymentRequest
 }
 
+// The deposit comes after creating and approving, and the contract rejects deposits after the
+// deadline, so a very short deadline can leave a payment that can never be funded.
+const MIN_DEADLINE_LEAD_SECONDS = 5 * 60
+const MIN_CONFIRM_LEAD_SECONDS = 2 * 60
+
 const QUICK_AMOUNTS = ['5', '10', '25', '50', '100']
 const DEADLINE_PRESETS = [
-  { days: 1, label: '1 day' },
-  { days: 3, label: '3 days' },
-  { days: 7, label: '1 week' },
-  { days: 14, label: '2 weeks' },
-  { days: 30, label: '30 days' },
+  { minutes: 10, label: '10 min' },
+  { minutes: 60, label: '1 hour' },
+  { minutes: 24 * 60, label: '1 day' },
+  { minutes: 3 * 24 * 60, label: '3 days' },
+  { minutes: 7 * 24 * 60, label: '1 week' },
+  { minutes: 14 * 24 * 60, label: '2 weeks' },
+  { minutes: 30 * 24 * 60, label: '30 days' },
 ]
 
-/** YYYY-MM-DD for a date N days from now, in the user's local time zone. */
-function dateInDays(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** YYYY-MM-DD in the user's local time zone. */
+function localDateString(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
-// Computed once at module load (not during render) — safe because it's a constant string
-const MIN_DATE = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+/** The date and HH:MM that are N minutes from now, in the user's local time zone. */
+function inMinutes(minutes: number): { date: string; time: string } {
+  const d = new Date(Date.now() + minutes * 60_000)
+  return { date: localDateString(d), time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` }
+}
+
+// Computed once at module load (not during render): the earliest date the picker offers
+const MIN_DATE = localDateString(new Date())
 
 export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps) {
   const { address, isConnected, chainId } = useAccount()
@@ -100,8 +112,10 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
     }
     if (!ready) return
     const deadlineTs = getDeadlineTs()
-    if (deadlineTs <= Date.now() / 1000) {
-      setFormError('Deadline must be in the future.')
+    if (deadlineTs < Date.now() / 1000 + MIN_DEADLINE_LEAD_SECONDS) {
+      setFormError(
+        'Pick a deadline at least 5 minutes from now. You need time to approve and deposit, and the contract rejects deposits after the deadline.',
+      )
       return
     }
     // Show the review dialog first; nothing is sent until the user confirms there
@@ -111,9 +125,9 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
   function handleConfirm() {
     if (confirmDeadlineTs === null) return
     setFormError('')
-    if (confirmDeadlineTs <= Date.now() / 1000) {
+    if (confirmDeadlineTs < Date.now() / 1000 + MIN_CONFIRM_LEAD_SECONDS) {
       setConfirmDeadlineTs(null)
-      setFormError('The deadline has passed while you were reviewing. Pick a new one.')
+      setFormError('The deadline is now too close while you were reviewing. Pick a later one.')
       return
     }
     try {
@@ -288,7 +302,10 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
             <input
               type="time"
               value={deadlineTime}
-              onChange={(e) => setDeadlineTime(e.target.value)}
+              onChange={(e) => {
+                setDeadlineTime(e.target.value)
+                setDeadlinePreset(null)
+              }}
               className="rounded-xl px-4 py-3 text-sm outline-none"
               style={{
                 background: 'var(--surface-strong)',
@@ -299,25 +316,38 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
             />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
-            {DEADLINE_PRESETS.map(({ days, label }) => (
+            {DEADLINE_PRESETS.map(({ minutes, label }) => (
               <button
-                key={days}
+                key={minutes}
                 type="button"
                 onClick={() => {
-                  setDeadlineDate(dateInDays(days))
-                  setDeadlinePreset(days)
+                  const { date, time } = inMinutes(minutes)
+                  setDeadlineDate(date)
+                  setDeadlineTime(time)
+                  setDeadlinePreset(minutes)
                 }}
                 className="rounded-full px-3 py-1 text-xs font-medium transition-colors hover:bg-white/10"
                 style={{
-                  background: deadlinePreset === days ? 'var(--surface-strong)' : 'var(--surface)',
-                  border: `1px solid ${deadlinePreset === days ? 'var(--border-strong)' : 'var(--border)'}`,
-                  color: deadlinePreset === days ? 'var(--ink)' : 'var(--muted)',
+                  background: deadlinePreset === minutes ? 'var(--surface-strong)' : 'var(--surface)',
+                  border: `1px solid ${deadlinePreset === minutes ? 'var(--border-strong)' : 'var(--border)'}`,
+                  color: deadlinePreset === minutes ? 'var(--ink)' : 'var(--muted)',
                 }}
               >
                 {label}
               </button>
             ))}
           </div>
+          <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>
+            At least 5 minutes from now. After the deadline the payment can no longer be funded, and the
+            payer can take a refund.
+            {deadlinePreset !== null && deadlinePreset < 60 && (
+              <span style={{ color: '#f59e0b' }}>
+                {' '}
+                Short deadline: approve and deposit right after creating, and note that the payer can refund
+                soon after it passes.
+              </span>
+            )}
+          </p>
         </div>
       </div>
 
