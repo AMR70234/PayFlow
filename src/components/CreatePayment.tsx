@@ -10,26 +10,45 @@ import { toast } from 'sonner'
 import { Info, ExternalLink, Calendar, DollarSign, User, FileText } from 'lucide-react'
 import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, USDC_DECIMALS } from '../contract'
 import { explorerTx, parseOnchainError } from '../utils'
+import { clampNote, type PaymentRequest } from '../paymentRequest'
 import TxButton from './TxButton'
 
 interface CreatePaymentProps {
   onSuccess: (paymentId: bigint) => void
+  /** Values from a shared payment request link. Always re-checked by the user. */
+  prefill?: PaymentRequest
 }
 
 const QUICK_AMOUNTS = ['5', '10', '25', '50', '100']
+const DEADLINE_PRESETS = [
+  { days: 1, label: '1 day' },
+  { days: 3, label: '3 days' },
+  { days: 7, label: '1 week' },
+  { days: 14, label: '2 weeks' },
+  { days: 30, label: '30 days' },
+]
+
+/** YYYY-MM-DD for a date N days from now, in the user's local time zone. */
+function dateInDays(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 
 // Computed once at module load (not during render) — safe because it's a constant string
 const MIN_DATE = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 
-export default function CreatePayment({ onSuccess }: CreatePaymentProps) {
+export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps) {
   const { address, isConnected, chainId } = useAccount()
   const { switchChain } = useSwitchChain()
 
-  const [recipient, setRecipient] = useState('')
-  const [amount, setAmount] = useState('')
-  const [description, setDescription] = useState('')
+  const [recipient, setRecipient] = useState(prefill?.recipient ?? '')
+  const [amount, setAmount] = useState(prefill?.amount ?? '')
+  const [description, setDescription] = useState(prefill?.description ?? '')
   const [deadlineDate, setDeadlineDate] = useState('')
   const [deadlineTime, setDeadlineTime] = useState('23:59')
+  const [deadlinePreset, setDeadlinePreset] = useState<number | null>(null)
   const [formError, setFormError] = useState('')
 
   const { writeContract, data: hash, isPending } = useWriteContract()
@@ -108,6 +127,23 @@ export default function CreatePayment({ onSuccess }: CreatePaymentProps) {
           Deposit USDC into escrow. Funds release when you approve — refund after the deadline.
         </p>
       </div>
+
+      {prefill && (
+        <div
+          className="flex items-start gap-2 rounded-2xl p-4 text-xs"
+          style={{
+            background: 'rgba(245,158,11,0.08)',
+            border: '1px solid rgba(245,158,11,0.25)',
+            color: 'var(--muted)',
+          }}
+        >
+          <Info className="mt-0.5 size-3.5 shrink-0" style={{ color: '#f59e0b' }} />
+          <span>
+            This form was filled in from a payment request link. Check the recipient address, amount
+            and deadline yourself before you create the payment.
+          </span>
+        </div>
+      )}
 
       {/* Form */}
       <div className="space-y-4">
@@ -196,7 +232,7 @@ export default function CreatePayment({ onSuccess }: CreatePaymentProps) {
           </label>
           <textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => setDescription(clampNote(e.target.value))}
             placeholder="Logo design, invoice #42, milestone 1..."
             rows={2}
             className="w-full resize-none rounded-xl px-4 py-3 text-sm outline-none placeholder:opacity-30"
@@ -221,7 +257,10 @@ export default function CreatePayment({ onSuccess }: CreatePaymentProps) {
               type="date"
               value={deadlineDate}
               min={MIN_DATE}
-              onChange={(e) => setDeadlineDate(e.target.value)}
+              onChange={(e) => {
+                setDeadlineDate(e.target.value)
+                setDeadlinePreset(null)
+              }}
               className="flex-1 rounded-xl px-4 py-3 text-sm outline-none"
               style={{
                 background: 'var(--surface-strong)',
@@ -242,6 +281,26 @@ export default function CreatePayment({ onSuccess }: CreatePaymentProps) {
                 colorScheme: 'dark',
               }}
             />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {DEADLINE_PRESETS.map(({ days, label }) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => {
+                  setDeadlineDate(dateInDays(days))
+                  setDeadlinePreset(days)
+                }}
+                className="rounded-full px-3 py-1 text-xs font-medium transition-colors hover:bg-white/10"
+                style={{
+                  background: deadlinePreset === days ? 'var(--surface-strong)' : 'var(--surface)',
+                  border: `1px solid ${deadlinePreset === days ? 'var(--border-strong)' : 'var(--border)'}`,
+                  color: deadlinePreset === days ? 'var(--ink)' : 'var(--muted)',
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -293,7 +352,7 @@ export default function CreatePayment({ onSuccess }: CreatePaymentProps) {
             !isConnected
               ? 'Connect Wallet First'
               : wrongChain
-              ? 'Switch to Arc Testnet'
+              ? 'Switch to Arc Mainnet'
               : 'Create Payment'
           }
           successLabel="Payment Created!"

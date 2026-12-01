@@ -29,6 +29,17 @@ export function isDeadlinePassed(deadline: bigint): boolean {
   return Date.now() > Number(deadline) * 1000
 }
 
+/** Time left until a deadline as a short string such as "2d 4h", "3h 12m" or "5m". */
+export function formatTimeLeft(deadline: bigint): string {
+  const diff = Math.max(0, Math.floor((Number(deadline) * 1000 - Date.now()) / 1000))
+  const days = Math.floor(diff / 86400)
+  const hours = Math.floor((diff % 86400) / 3600)
+  const minutes = Math.floor((diff % 3600) / 60)
+  if (days > 0) return `${days}d ${hours}h`
+  if (hours > 0) return `${hours}h ${minutes}m`
+  return `${Math.max(1, minutes)}m`
+}
+
 export function formatRelativeTime(ts: bigint): string {
   const now = Date.now()
   const diff = Math.floor((Number(ts) * 1000 - now) / 1000)
@@ -70,6 +81,10 @@ export function parseOnchainError(error: unknown): string {
     if (msg.includes('deadlinenotpassed')) return 'The deadline has not passed yet.'
     if (msg.includes('reclaimwindownotopen')) return 'The 30-day reclaim window has not opened yet.'
     if (msg.includes('zeroamount')) return 'Amount must be greater than zero.'
+    if (msg.includes('deadlineexpired')) {
+      return "This payment's deadline has passed, so it can no longer be funded. Create a new payment."
+    }
+    if (msg.includes('descriptiontoolong')) return 'The description is too long. Keep it under 280 characters.'
     if (msg.includes('invaliddeadline')) return 'Deadline must be in the future.'
     if (msg.includes('invalidrecipient')) return 'Invalid recipient address.'
     if (msg.includes('paymentnotfound')) return 'Payment not found.'

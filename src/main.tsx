@@ -21,7 +21,10 @@ import { ConnectKitProvider } from 'connectkit'
 import { Toaster } from 'sonner'
 import { config } from './config'
 import App from './App'
+import { installShareSync } from './lib/share'
 import './index.css'
+
+installShareSync()
 
 const queryClient = new QueryClient()
 
@@ -38,6 +41,7 @@ const StudioWatermark = () => (
     href="https://studio.arc.io/"
     target="_blank"
     rel="noopener noreferrer"
+    className="no-print"
     style={{
       position: 'fixed',
       bottom: '16px',

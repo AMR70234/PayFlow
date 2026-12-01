@@ -1,6 +1,11 @@
 /**
  * PayFlowEscrow contract config
- * Deployed on Arc Testnet: 0x100b29f17ee15e685c006d3cd067737d99060a22
+ * Deployed on Arc Testnet:  0x100b29f17ee15e685c006d3cd067737d99060a22
+ * Deployed on Arc Mainnet:  0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B
+ * Mainnet deploy tx: 0x81bbcc96de9cd353d55ec067450c1bf8e4629787da23917868530339d7cbb355
+ *
+ * NOTE: This frontend is configured for Arc MAINNET (chain 5042).
+ * Transactions use real USDC.
  */
 import artifactRaw from '../contracts/out/PayFlowEscrow.sol/PayFlowEscrow.json'
 import { getUsdc, requireChain } from '@/onchain-facts'
@@ -10,11 +15,11 @@ import type { Abi } from 'viem'
 export const ARC_TESTNET_CHAIN_ID = arcTestnet.id // 5042002
 export const ARC_MAINNET_CHAIN_ID = 5042
 
-// Target chain for this app
-export const TARGET_CHAIN_ID = ARC_TESTNET_CHAIN_ID
+// Target chain for this app — Arc Mainnet
+export const TARGET_CHAIN_ID = ARC_MAINNET_CHAIN_ID
 
 export const PAYFLOW_ESCROW = {
-  address: '0x100b29f17ee15e685c006d3cd067737d99060a22' as `0x${string}`,
+  address: '0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B' as `0x${string}`,
   abi: artifactRaw.abi as Abi,
 } as const
 

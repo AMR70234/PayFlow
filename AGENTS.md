@@ -1,5 +1,13 @@
 # PayFlow — Smart Conditional Payments
 
+## Arc Mainnet Deployment
+- Contract: `0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`
+- Deploy tx: `0x81bbcc96de9cd353d55ec067450c1bf8e4629787da23917868530339d7cbb355`
+- Deployer: `0xA28e030eff0c110915d3a18b93d02d62a7436BC1`
+- Constructor arg (USDC): `0x3600000000000000000000000000000000000000`
+- Chain: Arc Mainnet (5042)
+- Explorer: https://explorer.arc.io/address/0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B
+
 > Built with Arc Studio — money-powered apps in minutes
 > Arc Microgrants submission
 

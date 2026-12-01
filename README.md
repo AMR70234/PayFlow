@@ -7,12 +7,25 @@ PayFlow is a USDC escrow application for freelancers, clients, and small teams. 
 
 ---
 
-## Live App (Testnet)
+## Live App (Arc Mainnet)
 
-Connect MetaMask to Arc Testnet (chain ID 5042002) and use the "Get test USDC" button in Arc Studio to fund your wallet.
+The app is configured for **Arc Mainnet** (chain ID 5042) and moves real USDC. Connect a wallet on Arc Mainnet and use small amounts: the contract has **not had an independent security audit**.
 
-**Testnet contract:** `0x100b29f17ee15e685c006d3cd067737d99060a22`
-[View on Arc Testnet Explorer](https://explorer.testnet.arc.io/address/0x100b29f17ee15e685c006d3cd067737d99060a22)
+**Live app:** https://arc-studio-12be776d0a2047c4abcc8441.vercel.app
+**Mainnet contract:** `0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`
+[View on Arc Explorer](https://explorer.arc.io/address/0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B)
+
+An earlier Testnet deployment (`0x100b29f17ee15e685c006d3cd067737d99060a22`, chain ID 5042002) was used for testing.
+
+## Features
+
+- Create a payment with recipient, amount, description and deadline, then fund, release, claim or refund it.
+- **Request links:** generate a link that opens PayFlow with the recipient, amount and note already filled in. The payer still reviews every field and confirms in their own wallet.
+- **Receipts:** print or save any payment as a PDF from its detail page.
+- **Deadline shortcuts:** pick 1 day, 3 days, 1 week, 2 weeks or 30 days when creating a payment.
+- **Time left:** each payment explains what its deadline means right now and how long is left.
+- **Search:** find a payment by description, address or #id in My Payments.
+- Dashboard and My Payments show only the connected wallet's own payments.
 
 ---
 
@@ -111,17 +124,18 @@ View: `getPayment`, `getPayerPayments`, `getRecipientPayments`, `paymentCount`, 
 | **Contract** | **`0x100b29f17ee15e685c006d3cd067737d99060a22`** |
 | Deploy tx | `0x70d49b3ce6ae5b27ee725619ddd20015c3fd636b30d00cdcb62a5356ffea6c78` |
 
-### Arc Mainnet (planned)
+### Arc Mainnet (live frontend target)
 
 | Parameter | Value |
 |-----------|-------|
 | Chain ID | 5042 |
 | RPC | `https://rpc.mainnet.arc.io` |
 | Explorer | `https://explorer.arc.io` |
-| USDC | `0x3600000000000000000000000000000000000000` (verified live Oct 18 2026) |
-| **Contract** | **Pending — see MAINNET_MIGRATION.md** |
+| USDC | `0x3600000000000000000000000000000000000000` |
+| **Contract** | **`0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`** |
+| Deploy tx | `0x81bbcc96de9cd353d55ec067450c1bf8e4629787da23917868530339d7cbb355` |
 
-The USDC address is identical on Testnet and Mainnet. The constructor argument for mainnet deployment is unchanged.
+The USDC address is identical on Testnet and Mainnet, so the constructor argument is the same on both.
 
 ---
 
@@ -131,13 +145,13 @@ The USDC address is identical on Testnet and Mainnet. The constructor argument f
 # Install dependencies
 bun install
 
-# Run the frontend (Arc Testnet)
+# Run the frontend (targets Arc Mainnet)
 bun run dev
 
 # Build contracts
 bun run contracts:build    # forge build
 
-# Run all 61 tests
+# Run all 87 tests
 bun run contracts:test     # forge test
 
 # Lint + typecheck frontend
@@ -152,7 +166,9 @@ bun run check
 |----------|----------|
 | `docs/DEPLOYMENT.md` | Local setup, test commands, cast examples, Testnet end-to-end flow |
 | `docs/MAINNET_MIGRATION.md` | Step-by-step Mainnet deploy + frontend migration guide |
+| `docs/MAINNET_DEPLOYMENT_CHECKLIST.md` | Precise phase-by-phase Mainnet deployment checklist |
 | `docs/SUBMISSION_CHECKLIST.md` | Grant requirements checklist — done vs. needs your action |
+| `docs/SECURITY_CONCERNS.md` | Known risks, invariant definitions, remaining concerns |
 | `docs/mainnet-readiness-review.md` | Full security and config review from Oct 17 2026 |
 
 ---
@@ -163,7 +179,7 @@ This project was built end-to-end in Arc Studio, starting from a blank project:
 
 1. **Contract** — Written by Arc Studio's contract writer from a detailed spec, with OpenZeppelin security primitives.
 2. **Security review** — A balanced review ran automatically. One Critical finding (funds-lock on blocklisted recipient) was identified and fixed by adding the `reclaimReleased()` recovery function.
-3. **Unit + invariant tests** — 61 tests written and run in Arc Studio (58 unit, 3 invariant; 128k calls/invariant). All pass.
+3. **Unit + invariant tests** — 87 tests written and run in Arc Studio (80 unit/fuzz + 6 stateful invariants + 1 counter test; 128k calls/invariant). All pass. Reentrancy, failed-transfer rollback, and race-condition tests added across three sessions.
 4. **Testnet deployment** — Deployed to Arc Testnet via Arc Studio's platform deployer. Address: `0x100b29f17ee15e685c006d3cd067737d99060a22`.
 5. **Frontend** — Full React/wagmi application built in Arc Studio with Arc Dark design language.
 6. **Deployment-readiness review** — USDC address and chain ID verified by live `eth_call` to Arc Mainnet. Mainnet deployment checklist produced.
@@ -176,15 +192,15 @@ This project was built end-to-end in Arc Studio, starting from a blank project:
 | Deliverable | Status |
 |-------------|--------|
 | Smart contract (Arc Studio) | DONE |
-| 61/61 tests passing | DONE |
+| 87/87 tests passing | DONE |
 | Working frontend | DONE |
 | Testnet deployment + explorer link | DONE |
 | README | DONE |
 | Deployment + migration docs | DONE |
-| Public app URL | **[YOUR ACTION]** Deploy via Integrations |
-| Public GitHub repository | **[YOUR ACTION]** Push via Integrations |
-| Independent security audit | **[YOUR ACTION]** Prerequisite for Mainnet |
-| Arc Mainnet deployment | **[YOUR ACTION]** After audit — see MAINNET_MIGRATION.md |
-| Confirmed Mainnet transaction | **[YOUR ACTION]** After Mainnet deployment |
+| Public app URL | DONE (Vercel) |
+| Public GitHub repository | DONE |
+| Arc Mainnet deployment | DONE (`0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`) |
+| USDC moved through the Mainnet contract | DONE (record the transaction hash in the submission form) |
+| Independent security audit | **NOT DONE.** Do not use large amounts. |
 
 See `docs/SUBMISSION_CHECKLIST.md` for the full itemized checklist.

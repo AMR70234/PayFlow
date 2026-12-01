@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAccount, useReadContract, useReadContracts } from 'wagmi'
-import { Loader2, ArrowUpRight, ArrowDownLeft, Inbox } from 'lucide-react'
+import { Loader2, ArrowUpRight, ArrowDownLeft, Inbox, Search } from 'lucide-react'
 import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, PaymentStatus, type PaymentStruct } from '../contract'
 import { formatUsdc, formatAddress, formatDeadline, isDeadlinePassed } from '../utils'
 import StatusBadge from './StatusBadge'
@@ -41,10 +41,23 @@ function matchesFilter(p: PaymentStruct, filter: TabFilter): boolean {
   }
 }
 
+/** Match a payment against a search box: id, description, or either address. */
+function matchesQuery(p: PaymentStruct, query: string): boolean {
+  const q = query.trim().toLowerCase().replace(/^#/, '')
+  if (!q) return true
+  return (
+    String(Number(p.id)) === q ||
+    p.description.toLowerCase().includes(q) ||
+    p.payer.toLowerCase().includes(q) ||
+    p.recipient.toLowerCase().includes(q)
+  )
+}
+
 export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
   const { address, isConnected } = useAccount()
   const [direction, setDirection] = useState<DirectionTab>('outgoing')
   const [filter, setFilter] = useState<TabFilter>('all')
+  const [query, setQuery] = useState('')
 
   const { data: payerIdsRaw, isLoading: payerLoading } = useReadContract({
     ...PAYFLOW_ESCROW,
@@ -89,7 +102,7 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
   const allPayments = (payments ?? []).flatMap((r) =>
     r.status === 'success' ? [r.result as PaymentStruct] : []
   )
-  const filtered = allPayments.filter((p) => matchesFilter(p, filter))
+  const filtered = allPayments.filter((p) => matchesFilter(p, filter) && matchesQuery(p, query))
 
   return (
     <div className="space-y-6">
@@ -137,6 +150,22 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
         ))}
       </div>
 
+      {/* Search */}
+      <div
+        className="flex items-center gap-2 rounded-xl px-3 py-2.5"
+        style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}
+      >
+        <Search className="size-4 shrink-0" style={{ color: 'var(--subtle)' }} />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by description, address or #id"
+          aria-label="Search payments"
+          className="w-full bg-transparent text-sm outline-none placeholder:opacity-40"
+          style={{ color: 'var(--ink)' }}
+        />
+      </div>
+
       {/* Status filter chips */}
       <div className="flex flex-wrap gap-2">
         {STATUS_FILTERS.map(({ key, label }) => (
@@ -173,7 +202,9 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
                 ? direction === 'outgoing'
                   ? "You haven't created any payments yet."
                   : "You haven't received any payments yet."
-                : 'No payments match this filter.'}
+                : query.trim()
+                  ? 'No payments match your search.'
+                  : 'No payments match this filter.'}
             </p>
           </div>
         ) : (

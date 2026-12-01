@@ -8,18 +8,20 @@ import {
 } from 'wagmi'
 import { erc20Abi } from 'viem'
 import { toast } from 'sonner'
-import { ExternalLink, Loader2, RefreshCw, Shield } from 'lucide-react'
+import { ExternalLink, Loader2, Printer, RefreshCw, Shield } from 'lucide-react'
 import {
   PAYFLOW_ESCROW,
   USDC_ADDRESS,
   TARGET_CHAIN_ID,
   PaymentStatus,
+  STATUS_LABELS,
   type PaymentStruct,
 } from '../contract'
 import {
   formatUsdc,
   formatAddress,
   formatDeadline,
+  formatTimeLeft,
   isDeadlinePassed,
   explorerTx,
   explorerAddress,
@@ -108,6 +110,18 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
   const allowance = allowanceRaw
   const hasSufficientAllowance = allowance !== undefined ? allowance >= payment.amount : false
 
+  // One plain sentence about what the deadline means right now
+  let deadlineNote = ''
+  if (payment.status === PaymentStatus.Created) {
+    deadlineNote = expired
+      ? 'The deadline has passed, so this payment can no longer be funded.'
+      : `Deposit within ${formatTimeLeft(payment.deadline)}. After the deadline it can no longer be funded.`
+  } else if (payment.status === PaymentStatus.Funded) {
+    deadlineNote = expired
+      ? 'The deadline has passed. The payer can now take a refund.'
+      : `The payer can refund after the deadline, in ${formatTimeLeft(payment.deadline)}, if nothing is released.`
+  }
+
   function handleSwitchChain() {
     switchChain({ chainId: TARGET_CHAIN_ID })
   }
@@ -195,6 +209,15 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      {/* Shown only when printing */}
+      <div className="print-only">
+        <h2 className="display text-xl font-bold">PayFlow payment receipt</h2>
+        <p className="mt-1 text-xs">
+          Arc network chain ID {TARGET_CHAIN_ID}. Contract {PAYFLOW_ESCROW.address}. Status:{' '}
+          {STATUS_LABELS[payment.status]}. Generated from onchain data.
+        </p>
+      </div>
+
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -278,9 +301,35 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
         ))}
       </div>
 
+      {deadlineNote && (
+        <p
+          className="rounded-xl px-4 py-3 text-xs"
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+            color: expired ? 'var(--danger)' : 'var(--muted)',
+          }}
+        >
+          {deadlineNote}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => window.print()}
+        className="no-print flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium transition-colors hover:bg-white/10"
+        style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border)',
+          color: 'var(--muted)',
+        }}
+      >
+        <Printer className="size-3.5" /> Print or save receipt as PDF
+      </button>
+
       {/* Actions */}
       {isConnected && !wrongChain && (
-        <div className="space-y-3">
+        <div className="no-print space-y-3">
           <h2 className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>
             Available Actions
           </h2>
@@ -418,12 +467,14 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
       )}
 
       {wrongChain && (
-        <TxButton onClick={handleSwitchChain} label="Switch to Arc Testnet" variant="secondary" />
+        <div className="no-print">
+          <TxButton onClick={handleSwitchChain} label="Switch to Arc Mainnet" variant="secondary" />
+        </div>
       )}
 
       {txError && (
         <div
-          className="rounded-xl px-4 py-3 text-sm"
+          className="no-print rounded-xl px-4 py-3 text-sm"
           style={{
             background: 'rgba(232,105,122,0.1)',
             border: '1px solid rgba(232,105,122,0.2)',
@@ -442,7 +493,7 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
           href={explorerTx(latestHash)}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-center gap-1.5 text-xs"
+          className="no-print flex items-center justify-center gap-1.5 text-xs"
           style={{ color: 'var(--accent)' }}
         >
           View latest transaction <ExternalLink className="size-3" />
@@ -454,7 +505,7 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
           void refetch()
           void refetchAllowance()
         }}
-        className="flex w-full items-center justify-center gap-1.5 text-xs"
+        className="no-print flex w-full items-center justify-center gap-1.5 text-xs"
         style={{ color: 'var(--subtle)' }}
       >
         <RefreshCw className="size-3" /> Refresh

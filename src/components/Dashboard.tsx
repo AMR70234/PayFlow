@@ -1,6 +1,6 @@
 import { useAccount, useReadContract, useReadContracts } from 'wagmi'
 import { erc20Abi } from 'viem'
-import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign } from 'lucide-react'
+import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign, Link2 } from 'lucide-react'
 import { PAYFLOW_ESCROW, USDC_ADDRESS, TARGET_CHAIN_ID, PaymentStatus } from '../contract'
 import { formatUsdc, formatAddress, formatDeadline, isDeadlinePassed } from '../utils'
 import type { PaymentStruct } from '../contract'
@@ -15,6 +15,7 @@ const ESCROW = {
 
 interface DashboardProps {
   onCreatePayment: () => void
+  onRequestPayment: () => void
   onViewPayment: (id: bigint) => void
   onMyPayments: () => void
 }
@@ -50,7 +51,12 @@ function StatCard({
   )
 }
 
-export default function Dashboard({ onCreatePayment, onViewPayment, onMyPayments }: DashboardProps) {
+export default function Dashboard({
+  onCreatePayment,
+  onRequestPayment,
+  onViewPayment,
+  onMyPayments,
+}: DashboardProps) {
   const { address, isConnected } = useAccount()
 
   const { data: totalCount } = useReadContract({
@@ -88,24 +94,24 @@ export default function Dashboard({ onCreatePayment, onViewPayment, onMyPayments
   const recipientIds = recipientIdsRaw as readonly bigint[] | undefined
   const totalCountN = totalCount !== undefined ? Number(totalCount) : 0
 
-  // Fetch the most recent 5 payments for the activity feed
-  const recentIds = totalCountN > 0
-    ? Array.from({ length: Math.min(5, totalCountN) }, (_, i) => BigInt(totalCountN - i))
+  const allIds = [...(payerIds ?? []), ...(recipientIds ?? [])]
+  const myIds = [...new Set(allIds.map(String))].map((s) => BigInt(s))
+  const myTotal = myIds.length
+
+  // For activity feed: show only the current user's payments (most recent 5)
+  const myActivityIds = isConnected
+    ? myIds.slice().sort((a, b) => (a > b ? -1 : 1)).slice(0, 5)
     : []
 
-  const { data: recentPayments, isLoading: recentLoading } = useReadContracts({
-    contracts: recentIds.map((id) => ({
+  const { data: myActivityPayments, isLoading: myActivityLoading } = useReadContracts({
+    contracts: myActivityIds.map((id) => ({
       ...ESCROW,
       functionName: 'getPayment' as const,
       args: [id] as const,
       chainId: TARGET_CHAIN_ID,
     })),
-    query: { enabled: recentIds.length > 0 },
+    query: { enabled: myActivityIds.length > 0 },
   })
-
-  const allIds = [...(payerIds ?? []), ...(recipientIds ?? [])]
-  const myIds = [...new Set(allIds.map(String))].map((s) => BigInt(s))
-  const myTotal = myIds.length
 
   return (
     <div className="space-y-8">
@@ -139,7 +145,7 @@ export default function Dashboard({ onCreatePayment, onViewPayment, onMyPayments
           </div>
           <p className="mt-2 text-sm" style={{ color: 'var(--subtle)' }}>
             {isConnected
-              ? `${formatAddress(address!)} on Arc Testnet`
+              ? `${formatAddress(address!)} on Arc Mainnet`
               : 'Connect your wallet to get started'}
           </p>
         </div>
@@ -188,6 +194,18 @@ export default function Dashboard({ onCreatePayment, onViewPayment, onMyPayments
           Create Payment
         </button>
         <button
+          onClick={onRequestPayment}
+          className="flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+          style={{
+            background: 'var(--surface-strong)',
+            border: '1px solid var(--border)',
+            color: 'var(--ink-2)',
+          }}
+        >
+          <Link2 className="size-4" />
+          Request Payment
+        </button>
+        <button
           onClick={onMyPayments}
           className="flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
           style={{
@@ -204,18 +222,25 @@ export default function Dashboard({ onCreatePayment, onViewPayment, onMyPayments
       {/* Recent activity */}
       <div>
         <h2 className="display mb-4 text-lg font-semibold" style={{ color: 'var(--ink)' }}>
-          Recent Activity
+          My Recent Activity
         </h2>
         <div
           className="overflow-hidden rounded-2xl"
           style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
         >
-          {recentLoading ? (
+          {!isConnected ? (
+            <div className="flex flex-col items-center gap-3 py-12">
+              <DollarSign className="size-8 opacity-20" style={{ color: 'var(--muted)' }} />
+              <p className="text-sm" style={{ color: 'var(--subtle)' }}>
+                Connect your wallet to see your payments
+              </p>
+            </div>
+          ) : myActivityLoading ? (
             <div className="flex items-center justify-center gap-2 py-10" style={{ color: 'var(--muted)' }}>
               <Loader2 className="size-4 animate-spin" />
-              <span className="text-sm">Loading activity...</span>
+              <span className="text-sm">Loading your activity...</span>
             </div>
-          ) : !recentPayments || recentPayments.length === 0 ? (
+          ) : !myActivityPayments || myActivityIds.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-12">
               <DollarSign className="size-8 opacity-20" style={{ color: 'var(--muted)' }} />
               <p className="text-sm" style={{ color: 'var(--subtle)' }}>
@@ -224,7 +249,7 @@ export default function Dashboard({ onCreatePayment, onViewPayment, onMyPayments
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-              {recentPayments.map((result, i) => {
+              {myActivityPayments.map((result, i) => {
                 if (result.status !== 'success') return null
                 const p = result.result as PaymentStruct
                 const expired = isDeadlinePassed(p.deadline)

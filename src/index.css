@@ -3,17 +3,17 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0d1b2f;
-  --bg-gradient: linear-gradient(180deg, #0a1628 0%, #0d1b2f 58%, #122d45 100%);
-  --surface: rgba(255, 255, 255, 0.06);
-  --surface-strong: rgba(255, 255, 255, 0.10);
-  --surface-muted: #1a2d45;
-  --ink: #f0f6ff;
-  --ink-2: #c8daf2;
+  --bg: #07111f;
+  --bg-gradient: linear-gradient(160deg, #07111f 0%, #0b1a30 40%, #0e2040 100%);
+  --surface: rgba(255, 255, 255, 0.055);
+  --surface-strong: rgba(255, 255, 255, 0.095);
+  --surface-muted: #111f35;
+  --ink: #eef4ff;
+  --ink-2: #c2d8f5;
   --muted: #8ba4c0;
-  --subtle: #607a96;
-  --border: rgba(255, 255, 255, 0.10);
-  --border-strong: rgba(172, 198, 233, 0.40);
+  --subtle: #516a85;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(172, 198, 233, 0.38);
   --accent: #acc6e9;
   --accent-hover: #c8dbf4;
   --focus: #5b9fda;
@@ -21,19 +21,86 @@
   --danger: #e8697a;
   --violet: #8b7cf8;
   --violet-subtle: rgba(139, 124, 248, 0.12);
+  /* Glow orbs */
+  --orb-blue: rgba(60, 120, 220, 0.13);
+  --orb-violet: rgba(120, 80, 255, 0.10);
+  --orb-teal: rgba(40, 180, 200, 0.07);
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* ─── Background canvas ──────────────────────────────────────────── */
 body {
   margin: 0;
   font-family: 'DM Sans', sans-serif;
   min-height: 100dvh;
-  background: var(--bg);
-  background-image: var(--bg-gradient);
+  background-color: var(--bg);
   color: var(--ink);
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+}
+
+/* Base deep gradient */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 0%,   rgba(30, 80, 180, 0.22) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 50% at 80% 10%,  rgba(100, 60, 220, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 70% at 50% 100%, rgba(20, 60, 140, 0.20) 0%, transparent 65%),
+    linear-gradient(160deg, #06101d 0%, #0b1a30 45%, #0d1e3a 100%);
+  pointer-events: none;
+}
+
+/* Animated mesh orbs */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 55% 45% at 15% 25%,  var(--orb-blue)   0%, transparent 70%),
+    radial-gradient(ellipse 45% 55% at 85% 20%,  var(--orb-violet) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 70% 80%,  var(--orb-teal)   0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 30% 75%,  var(--orb-violet) 0%, transparent 70%);
+  animation: orb-drift 28s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes orb-drift {
+  0%   { transform: translate(0px, 0px)   scale(1.00); }
+  25%  { transform: translate(18px, -12px) scale(1.03); }
+  50%  { transform: translate(-10px, 20px) scale(0.97); }
+  75%  { transform: translate(22px,  10px) scale(1.04); }
+  100% { transform: translate(-8px, -18px) scale(1.01); }
+}
+
+/* Subtle noise grain overlay for depth */
+.bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.025;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Horizontal glow line under the nav */
+.nav-glow {
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(172, 198, 233, 0.35), transparent);
+  pointer-events: none;
 }
 
 .display {
@@ -43,6 +110,43 @@ body {
 
 .mono {
   font-family: 'JetBrains Mono', Menlo, monospace;
+}
+
+/* Receipt printing */
+.print-only {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    background-image: none !important;
+  }
+
+  body::before,
+  body::after,
+  .no-print,
+  header,
+  .bg-noise,
+  .bg-orb {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  main * {
+    color: #111 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  main * {
+    border-color: #d4d4d8 !important;
+  }
 }
 
 /* Scrollbar */

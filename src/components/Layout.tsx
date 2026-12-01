@@ -1,6 +1,7 @@
 import { ConnectKitButton } from 'connectkit'
 import { useAccount } from 'wagmi'
-import { ArrowLeft, Zap } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
+import PayFlowLogo from './PayFlowLogo'
 import { formatAddress } from '../utils'
 import { TARGET_CHAIN_ID } from '../contract'
 import { TokenUSDC } from '@web3icons/react'
@@ -17,16 +18,21 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
 
   return (
     <div className="min-h-dvh flex flex-col">
+      {/* Noise grain overlay */}
+      <div className="bg-noise" aria-hidden="true" />
+
       {/* Nav */}
       <header
         className="sticky top-0 z-40 border-b px-4 py-3"
         style={{
-          background: 'rgba(13,27,47,0.85)',
-          backdropFilter: 'blur(20px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          background: 'rgba(7,17,31,0.82)',
+          backdropFilter: 'blur(24px) saturate(200%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(200%)',
           borderColor: 'var(--border)',
+          position: 'relative',
         }}
       >
+        <div className="nav-glow" aria-hidden="true" />
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {onBack && (
@@ -39,12 +45,7 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
               </button>
             )}
             <div className="flex items-center gap-2">
-              <div
-                className="flex size-7 items-center justify-center rounded-lg"
-                style={{ background: 'var(--violet-subtle)' }}
-              >
-                <Zap className="size-3.5" style={{ color: 'var(--violet)' }} />
-              </div>
+              <PayFlowLogo size={28} />
               <span className="display text-sm font-semibold" style={{ color: 'var(--ink)' }}>
                 PayFlow
               </span>
@@ -115,7 +116,7 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
             color: 'var(--danger)',
           }}
         >
-          Switch to Arc Testnet to use PayFlow
+          Switch to Arc Mainnet to use PayFlow
         </div>
       )}
 
