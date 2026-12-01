@@ -12,10 +12,14 @@ PayFlow is a USDC escrow application for freelancers, clients, and small teams. 
 The app is configured for **Arc Mainnet** (chain ID 5042) and moves real USDC. Connect a wallet on Arc Mainnet and use small amounts: the contract has **not had an independent security audit**.
 
 **Live app:** https://arc-studio-12be776d0a2047c4abcc8441.vercel.app
-**Mainnet contract:** `0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`
-[View on Arc Explorer](https://explorer.arc.io/address/0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B)
+**Mainnet contract:** `0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0`
+[View on Arc Explorer](https://explorer.arc.io/address/0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0)
 
 An earlier Testnet deployment (`0x100b29f17ee15e685c006d3cd067737d99060a22`, chain ID 5042002) was used for testing.
+
+**Deployed version.** The Mainnet contract above is the hardened `PayFlowEscrow` (360 lines) that the 87-test suite covers. Its runtime code was compared with the tested build: same size (5422 bytes) and identical logic once the USDC immutable and the compiler metadata are excluded. It was compiled with OpenZeppelin 5.1.0, Solidity 0.8.28 and the `paris` EVM.
+
+An earlier first-version contract (`0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`) lacked the funding-deadline check, the 280-byte description limit, the USDC code check and the paginated getters. It is superseded: do not use it. It held no funds when it was retired.
 
 ## Features
 
@@ -25,6 +29,10 @@ An earlier Testnet deployment (`0x100b29f17ee15e685c006d3cd067737d99060a22`, cha
 - **Deadline shortcuts:** pick 1 day, 3 days, 1 week, 2 weeks or 30 days when creating a payment.
 - **Time left:** each payment explains what its deadline means right now and how long is left.
 - **Search:** find a payment by description, address or #id in My Payments.
+- **Review before you send:** a confirmation screen shows the full recipient address, amount, description and deadline before a payment is created, with an extra warning for large amounts.
+- **Progress steps and copy buttons:** each payment shows where it is in its lifecycle, and addresses can be copied in one click. The page refreshes itself every 30 seconds.
+- **Accurate dashboard:** funds held in escrow and the counts of awaiting, in-progress and completed payments are calculated from the wallet's own payments.
+- A notice on Mainnet reminds users that the contract has not been independently audited.
 - Dashboard and My Payments show only the connected wallet's own payments.
 
 ---
@@ -132,8 +140,8 @@ View: `getPayment`, `getPayerPayments`, `getRecipientPayments`, `paymentCount`, 
 | RPC | `https://rpc.mainnet.arc.io` |
 | Explorer | `https://explorer.arc.io` |
 | USDC | `0x3600000000000000000000000000000000000000` |
-| **Contract** | **`0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`** |
-| Deploy tx | `0x81bbcc96de9cd353d55ec067450c1bf8e4629787da23917868530339d7cbb355` |
+| **Contract** | **`0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0`** |
+| Deploy tx | `0x638418482855b26676429909838203a68eb9b07af0b497b1d140138e61232343` |
 
 The USDC address is identical on Testnet and Mainnet, so the constructor argument is the same on both.
 
@@ -199,8 +207,8 @@ This project was built end-to-end in Arc Studio, starting from a blank project:
 | Deployment + migration docs | DONE |
 | Public app URL | DONE (Vercel) |
 | Public GitHub repository | DONE |
-| Arc Mainnet deployment | DONE (`0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`) |
-| USDC moved through the Mainnet contract | DONE (record the transaction hash in the submission form) |
+| Arc Mainnet deployment | DONE (`0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0`, hardened version) |
+| USDC moved through the Mainnet contract | **Pending for the new contract.** The earlier transaction went through the superseded first version. |
 | Independent security audit | **NOT DONE.** Do not use large amounts. |
 
 See `docs/SUBMISSION_CHECKLIST.md` for the full itemized checklist.

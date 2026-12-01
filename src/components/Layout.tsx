@@ -3,7 +3,7 @@ import { useAccount } from 'wagmi'
 import { ArrowLeft } from 'lucide-react'
 import PayFlowLogo from './PayFlowLogo'
 import { formatAddress } from '../utils'
-import { TARGET_CHAIN_ID } from '../contract'
+import { ARC_MAINNET_CHAIN_ID, TARGET_CHAIN_ID } from '../contract'
 import { TokenUSDC } from '@web3icons/react'
 
 interface LayoutProps {
@@ -117,6 +117,20 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
           }}
         >
           Switch to Arc Mainnet to use PayFlow
+        </div>
+      )}
+
+      {TARGET_CHAIN_ID === ARC_MAINNET_CHAIN_ID && (
+        <div
+          className="no-print px-4 py-2 text-center text-xs"
+          style={{
+            background: 'rgba(245,158,11,0.09)',
+            borderBottom: '1px solid rgba(245,158,11,0.2)',
+            color: 'var(--muted)',
+          }}
+        >
+          Arc Mainnet: real USDC. This contract has not had an independent security audit, so use small
+          amounts.
         </div>
       )}
 

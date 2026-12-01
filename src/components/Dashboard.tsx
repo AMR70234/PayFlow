@@ -7,6 +7,9 @@ import type { PaymentStruct } from '../contract'
 import StatusBadge from './StatusBadge'
 import { TokenUSDC } from '@web3icons/react'
 
+// How many of a wallet's newest payments the dashboard reads for its numbers
+const MAX_TRACKED = 100
+
 // Typed contract config for useReadContracts (requires Abi literal type)
 const ESCROW = {
   address: PAYFLOW_ESCROW.address,
@@ -59,12 +62,6 @@ export default function Dashboard({
 }: DashboardProps) {
   const { address, isConnected } = useAccount()
 
-  const { data: totalCount } = useReadContract({
-    ...ESCROW,
-    functionName: 'paymentCount',
-    chainId: TARGET_CHAIN_ID,
-  })
-
   const { data: usdcBalance } = useReadContract({
     address: USDC_ADDRESS,
     abi: erc20Abi,
@@ -92,26 +89,37 @@ export default function Dashboard({
 
   const payerIds = payerIdsRaw as readonly bigint[] | undefined
   const recipientIds = recipientIdsRaw as readonly bigint[] | undefined
-  const totalCountN = totalCount !== undefined ? Number(totalCount) : 0
 
+  // Every payment the connected wallet is part of (payer or recipient), newest first.
+  // Only the newest MAX_TRACKED are read, which keeps the page fast for busy wallets.
   const allIds = [...(payerIds ?? []), ...(recipientIds ?? [])]
-  const myIds = [...new Set(allIds.map(String))].map((s) => BigInt(s))
-  const myTotal = myIds.length
+  const uniqueIds = [...new Set(allIds.map(String))].map((s) => BigInt(s))
+  const myIds = uniqueIds.sort((a, b) => (a > b ? -1 : 1)).slice(0, MAX_TRACKED)
+  const truncated = new Set(allIds.map(String)).size > MAX_TRACKED
 
-  // For activity feed: show only the current user's payments (most recent 5)
-  const myActivityIds = isConnected
-    ? myIds.slice().sort((a, b) => (a > b ? -1 : 1)).slice(0, 5)
-    : []
-
-  const { data: myActivityPayments, isLoading: myActivityLoading } = useReadContracts({
-    contracts: myActivityIds.map((id) => ({
+  const { data: myPaymentsData, isLoading: myPaymentsLoading } = useReadContracts({
+    contracts: myIds.map((id) => ({
       ...ESCROW,
       functionName: 'getPayment' as const,
       args: [id] as const,
       chainId: TARGET_CHAIN_ID,
     })),
-    query: { enabled: myActivityIds.length > 0 },
+    query: { enabled: isConnected && myIds.length > 0 },
   })
+
+  const myPayments = (myPaymentsData ?? []).flatMap((r) =>
+    r.status === 'success' ? [r.result as PaymentStruct] : [],
+  )
+  const recentPayments = isConnected ? myPayments.slice(0, 5) : []
+
+  // Real per-status numbers, computed from the payments themselves
+  const countOf = (...statuses: PaymentStatus[]) =>
+    myPayments.filter((p) => statuses.includes(p.status)).length
+  const heldInEscrow = myPayments
+    .filter((p) => p.status === PaymentStatus.Funded || p.status === PaymentStatus.Released)
+    .reduce((sum, p) => sum + p.amount, 0n)
+  const statsReady = isConnected && !myPaymentsLoading
+  const statValue = (value: string | number) => (!isConnected ? '—' : statsReady ? value : '...')
 
   return (
     <div className="space-y-8">
@@ -154,34 +162,35 @@ export default function Dashboard({
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard
-          label="Total Payments"
-          value={totalCountN > 0 ? totalCountN.toString() : '—'}
+          label="Held in Escrow"
+          value={statValue(`${formatUsdc(heldInEscrow)} USDC`)}
           icon={DollarSign}
           accent="var(--accent)"
         />
         <StatCard
-          label="My Payments"
-          value={isConnected ? myTotal : '—'}
-          icon={TrendingUp}
-          accent="var(--violet)"
-        />
-        <StatCard
-          label="Pending"
-          value={
-            isConnected
-              ? String((payerIds?.length ?? 0) + (recipientIds?.length ?? 0))
-              : '—'
-          }
+          label="Awaiting Deposit"
+          value={statValue(countOf(PaymentStatus.Created))}
           icon={Clock}
           accent="#f59e0b"
         />
         <StatCard
-          label="Active"
-          value={isConnected ? (payerIds?.length ?? 0) + (recipientIds?.length ?? 0) : '—'}
+          label="In Progress"
+          value={statValue(countOf(PaymentStatus.Funded, PaymentStatus.Released))}
+          icon={TrendingUp}
+          accent="var(--violet)"
+        />
+        <StatCard
+          label="Completed"
+          value={statValue(countOf(PaymentStatus.Claimed))}
           icon={CheckCircle2}
           accent="var(--success)"
         />
       </div>
+      {isConnected && truncated && (
+        <p className="-mt-5 text-xs" style={{ color: 'var(--subtle)' }}>
+          Numbers cover your latest {MAX_TRACKED} payments.
+        </p>
+      )}
 
       {/* Actions */}
       <div className="flex flex-wrap gap-3">
@@ -235,12 +244,12 @@ export default function Dashboard({
                 Connect your wallet to see your payments
               </p>
             </div>
-          ) : myActivityLoading ? (
+          ) : myPaymentsLoading ? (
             <div className="flex items-center justify-center gap-2 py-10" style={{ color: 'var(--muted)' }}>
               <Loader2 className="size-4 animate-spin" />
               <span className="text-sm">Loading your activity...</span>
             </div>
-          ) : !myActivityPayments || myActivityIds.length === 0 ? (
+          ) : recentPayments.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-12">
               <DollarSign className="size-8 opacity-20" style={{ color: 'var(--muted)' }} />
               <p className="text-sm" style={{ color: 'var(--subtle)' }}>
@@ -249,13 +258,11 @@ export default function Dashboard({
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-              {myActivityPayments.map((result, i) => {
-                if (result.status !== 'success') return null
-                const p = result.result as PaymentStruct
+              {recentPayments.map((p) => {
                 const expired = isDeadlinePassed(p.deadline)
                 return (
                   <button
-                    key={i}
+                    key={Number(p.id)}
                     onClick={() => onViewPayment(p.id)}
                     className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-white/[0.03]"
                   >

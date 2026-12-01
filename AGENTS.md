@@ -1,12 +1,14 @@
 # PayFlow — Smart Conditional Payments
 
 ## Arc Mainnet Deployment
-- Contract: `0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`
-- Deploy tx: `0x81bbcc96de9cd353d55ec067450c1bf8e4629787da23917868530339d7cbb355`
-- Deployer: `0xA28e030eff0c110915d3a18b93d02d62a7436BC1`
+- Contract: `0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0` (hardened version, 360-line source, 87 tests)
+- Deploy tx: `0x638418482855b26676429909838203a68eb9b07af0b497b1d140138e61232343`
+- Deployer: `0xA28e030eff0c110915d3a18b93d02d62a7436BC1` (its key was exposed in chat: hold no funds there)
 - Constructor arg (USDC): `0x3600000000000000000000000000000000000000`
 - Chain: Arc Mainnet (5042)
-- Explorer: https://explorer.arc.io/address/0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B
+- Explorer: https://explorer.arc.io/address/0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0
+- Build used for deploy: OpenZeppelin 5.1.0, Solidity 0.8.28, EVM paris, optimizer 200 runs. Live runtime code was compared with the tested build and matched.
+- Superseded first-version contract (do not use): `0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B`
 
 > Built with Arc Studio — money-powered apps in minutes
 > Arc Microgrants submission

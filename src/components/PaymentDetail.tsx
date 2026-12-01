@@ -29,6 +29,8 @@ import {
 } from '../utils'
 import StatusBadge from './StatusBadge'
 import TxButton from './TxButton'
+import CopyButton from './CopyButton'
+import ProgressSteps from './ProgressSteps'
 
 interface PaymentDetailProps {
   paymentId: bigint
@@ -50,6 +52,8 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
     functionName: 'getPayment',
     args: [paymentId],
     chainId: TARGET_CHAIN_ID,
+    // Keep the status fresh if the other party acts while this page is open
+    query: { refetchInterval: 30_000 },
   })
 
   const payment = paymentRaw as PaymentStruct | undefined
@@ -113,6 +117,7 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
   // One plain sentence about what the deadline means right now
   let deadlineNote = ''
   if (payment.status === PaymentStatus.Created) {
+    // The contract rejects funding after the deadline (DeadlineExpired)
     deadlineNote = expired
       ? 'The deadline has passed, so this payment can no longer be funded.'
       : `Deposit within ${formatTimeLeft(payment.deadline)}. After the deadline it can no longer be funded.`
@@ -239,6 +244,13 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
         </div>
       </div>
 
+      <div
+        className="rounded-2xl px-4 py-4"
+        style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+      >
+        <ProgressSteps status={payment.status} />
+      </div>
+
       {/* Details card */}
       <div
         className="divide-y overflow-hidden rounded-2xl"
@@ -271,6 +283,7 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
             </span>
             <div className="flex items-center gap-1.5">
               {isAddr ? (
+                <>
                 <a
                   href={explorerAddress(value)}
                   target="_blank"
@@ -281,6 +294,8 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
                   {formatAddress(value)}
                   <ExternalLink className="size-3 opacity-50" />
                 </a>
+                <CopyButton value={value} label={`${label.toLowerCase()} address`} />
+                </>
               ) : (
                 <span
                   className="text-sm font-medium tabular-nums"

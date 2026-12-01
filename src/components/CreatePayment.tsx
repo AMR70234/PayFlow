@@ -12,6 +12,7 @@ import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, USDC_DECIMALS } from '../contract'
 import { explorerTx, parseOnchainError } from '../utils'
 import { clampNote, type PaymentRequest } from '../paymentRequest'
 import TxButton from './TxButton'
+import ConfirmPaymentDialog from './ConfirmPaymentDialog'
 
 interface CreatePaymentProps {
   onSuccess: (paymentId: bigint) => void
@@ -50,6 +51,8 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
   const [deadlineTime, setDeadlineTime] = useState('23:59')
   const [deadlinePreset, setDeadlinePreset] = useState<number | null>(null)
   const [formError, setFormError] = useState('')
+  // Set when the user presses Create: holds the deadline checked at that moment
+  const [confirmDeadlineTs, setConfirmDeadlineTs] = useState<number | null>(null)
 
   const { writeContract, data: hash, isPending } = useWriteContract()
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash })
@@ -101,6 +104,18 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
       setFormError('Deadline must be in the future.')
       return
     }
+    // Show the review dialog first; nothing is sent until the user confirms there
+    setConfirmDeadlineTs(deadlineTs)
+  }
+
+  function handleConfirm() {
+    if (confirmDeadlineTs === null) return
+    setFormError('')
+    if (confirmDeadlineTs <= Date.now() / 1000) {
+      setConfirmDeadlineTs(null)
+      setFormError('The deadline has passed while you were reviewing. Pick a new one.')
+      return
+    }
     try {
       writeContract({
         ...PAYFLOW_ESCROW,
@@ -109,10 +124,11 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
           recipient,
           parseUnits(amount, USDC_DECIMALS),
           description.trim(),
-          BigInt(deadlineTs),
+          BigInt(confirmDeadlineTs),
         ],
       })
     } catch (e) {
+      setConfirmDeadlineTs(null)
       setFormError(parseOnchainError(e))
     }
   }
@@ -374,6 +390,19 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
       <p className="text-center text-xs" style={{ color: 'var(--subtle)' }}>
         After creating, deposit USDC in a second transaction to activate the payment.
       </p>
+
+      {confirmDeadlineTs !== null && !isSuccess && (
+        <ConfirmPaymentDialog
+          recipient={recipient}
+          amount={amount}
+          description={description.trim()}
+          deadlineTs={confirmDeadlineTs}
+          isPending={isPending}
+          isConfirming={isConfirming}
+          onConfirm={handleConfirm}
+          onCancel={() => setConfirmDeadlineTs(null)}
+        />
+      )}
     </div>
   )
 }
