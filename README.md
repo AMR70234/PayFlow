@@ -36,6 +36,9 @@ After the claim, the payment status is Claimed and the contract holds 0 USDC. Th
 
 ## Features
 
+- **Live numbers from the contract:** payments created, completed, volume settled and USDC currently held in escrow, shown on the landing page and the Docs page. Only totals are shown, never individual payments or addresses.
+- **Docs page** (`#/docs`): the payment lifecycle, who can do what, limits and risks, and the contract details with links.
+- **Shareable payment pages:** every payment has a link such as `#/payment/2` that anyone can open without a wallet to see its status. Payment data is public onchain, so the page shows what the explorer already shows.
 - **Landing page for new visitors:** before a wallet is connected, the app explains how a payment works, what is and is not guaranteed, and answers common questions.
 - Footer with links to the contract, the source code and the Arc docs, and a friendly error screen if the page ever crashes.
 - Create a payment with recipient, amount, description and deadline, then fund, release, claim or refund it.

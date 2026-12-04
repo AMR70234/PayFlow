@@ -31,6 +31,7 @@ import StatusBadge from './StatusBadge'
 import TxButton from './TxButton'
 import CopyButton from './CopyButton'
 import ProgressSteps from './ProgressSteps'
+import { useShareBase } from '../lib/useShareBase'
 
 interface PaymentDetailProps {
   paymentId: bigint
@@ -43,6 +44,8 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
   const { address, isConnected, chainId } = useAccount()
   const { switchChain } = useSwitchChain()
   const wrongChain = isConnected && chainId !== TARGET_CHAIN_ID
+  const shareBase = useShareBase()
+  const shareLink = shareBase ? `${shareBase}/#/payment/${paymentId.toString()}` : undefined
 
   const [step, setStep] = useState<TxStep>('idle')
   const [txError, setTxError] = useState('')
@@ -327,6 +330,18 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
         >
           {deadlineNote}
         </p>
+      )}
+
+      {shareLink && (
+        <div
+          className="no-print flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs"
+          style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--muted)' }}
+        >
+          <span>
+            Share this payment's status. Anyone with the link can view it without connecting a wallet.
+          </span>
+          <CopyButton value={shareLink} label="payment link" />
+        </div>
       )}
 
       <button

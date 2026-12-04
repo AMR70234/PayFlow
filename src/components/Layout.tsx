@@ -144,6 +144,9 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <span>PayFlow on Arc Mainnet. Not independently audited.</span>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-1" aria-label="Project links">
+            <a href="#/docs" className="hover:underline">
+              Docs
+            </a>
             <a
               href={explorerAddress(PAYFLOW_ESCROW.address)}
               target="_blank"

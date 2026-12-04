@@ -6,15 +6,10 @@ import PaymentDetail from './components/PaymentDetail'
 import MyPayments from './components/MyPayments'
 import RequestLink from './components/RequestLink'
 import Landing from './components/Landing'
+import Docs from './components/Docs'
 import { useAccount } from 'wagmi'
 import { parsePaymentRequest, type PaymentRequest } from './paymentRequest'
-
-type View =
-  | { page: 'dashboard' }
-  | { page: 'create' }
-  | { page: 'request' }
-  | { page: 'detail'; paymentId: bigint }
-  | { page: 'my-payments' }
+import { hashFromView, viewFromHash, type View } from './router'
 
 export default function App() {
   // Visitors without a connected wallet see the explainer instead of an empty dashboard.
@@ -25,17 +20,33 @@ export default function App() {
   const [request, setRequest] = useState<PaymentRequest | undefined>(() =>
     parsePaymentRequest(window.location.search),
   )
-  const [view, setView] = useState<View>(() => (request ? { page: 'create' } : { page: 'dashboard' }))
+  // Pages have shareable hash addresses (#/docs, #/payment/2), so a link opens the right page.
+  const [view, setView] = useState<View>(() =>
+    request ? { page: 'create' } : viewFromHash(window.location.hash),
+  )
 
   // Drop the query from the address bar once it has been read.
   useEffect(() => {
-    if (request) window.history.replaceState(null, '', window.location.pathname)
+    if (request) window.history.replaceState(null, '', `${window.location.pathname}#/create`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Follow the browser's back/forward buttons and links such as <a href="#/docs">.
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = viewFromHash(window.location.hash)
+      if (next.page !== 'create') setRequest(undefined)
+      setView(next)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   function go(next: View) {
     // The prefill only applies to the first visit to the create form.
     if (next.page !== 'create') setRequest(undefined)
     setView(next)
+    const hash = hashFromView(next)
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash)
   }
 
   function goToDetail(id: bigint) {
@@ -52,6 +63,7 @@ export default function App() {
       case 'request': return 'Request Payment'
       case 'detail': return `Payment #${Number((view).paymentId)}`
       case 'my-payments': return 'My Payments'
+      case 'docs': return 'Docs'
       default: return undefined
     }
   }
@@ -79,6 +91,8 @@ export default function App() {
       )}
 
       {view.page === 'request' && <RequestLink />}
+
+      {view.page === 'docs' && <Docs />}
 
       {view.page === 'detail' && (
         <PaymentDetail

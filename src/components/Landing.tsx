@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ConnectKitButton } from 'connectkit'
-import { useReadContract } from 'wagmi'
 import {
   ArrowRight,
   ChevronDown,
@@ -15,10 +14,11 @@ import {
   CheckCircle2,
   KeyRound,
 } from 'lucide-react'
-import { PAYFLOW_ESCROW, TARGET_CHAIN_ID } from '../contract'
+import { PAYFLOW_ESCROW } from '../contract'
 import { explorerAddress } from '../utils'
 import { REPO_URL } from '../links'
 import CopyButton from './CopyButton'
+import ProtocolStats from './ProtocolStats'
 
 const STEPS = [
   {
@@ -122,12 +122,6 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 }
 
 export default function Landing() {
-  const { data: count } = useReadContract({
-    ...PAYFLOW_ESCROW,
-    functionName: 'paymentCount',
-    chainId: TARGET_CHAIN_ID,
-  })
-  const created = count !== undefined ? Number(count) : undefined
   const contractUrl = explorerAddress(PAYFLOW_ESCROW.address)
 
   return (
@@ -184,12 +178,24 @@ export default function Landing() {
               View the contract
               <ExternalLink className="size-4" />
             </a>
+            <a
+              href="#/docs"
+              className="flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition-colors hover:bg-white/10"
+              style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)', color: 'var(--ink-2)' }}
+            >
+              Read the docs
+            </a>
           </div>
-          {created !== undefined && (
-            <p className="mt-6 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
-              {created} {created === 1 ? 'payment' : 'payments'} created onchain so far
-            </p>
-          )}
+        </div>
+      </section>
+
+      {/* Live numbers */}
+      <section>
+        <h2 className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>
+          Live from the contract
+        </h2>
+        <div className="mt-5">
+          <ProtocolStats />
         </div>
       </section>
 
