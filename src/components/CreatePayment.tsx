@@ -9,6 +9,7 @@ import { parseUnits, isAddress } from 'viem'
 import { toast } from 'sonner'
 import { Info, ExternalLink, Calendar, DollarSign, User, FileText } from 'lucide-react'
 import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, USDC_DECIMALS } from '../contract'
+import { NETWORK } from '../network'
 import { explorerTx, parseOnchainError } from '../utils'
 import { clampNote, type PaymentRequest } from '../paymentRequest'
 import TxButton from './TxButton'
@@ -398,7 +399,7 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
             !isConnected
               ? 'Connect Wallet First'
               : wrongChain
-              ? 'Switch to Arc Mainnet'
+              ? `Switch to ${NETWORK.label}`
               : 'Create Payment'
           }
           successLabel="Payment Created!"

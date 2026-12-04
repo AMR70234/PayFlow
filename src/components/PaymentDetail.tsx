@@ -17,6 +17,7 @@ import {
   STATUS_LABELS,
   type PaymentStruct,
 } from '../contract'
+import { NETWORK, networkQuery } from '../network'
 import {
   formatUsdc,
   formatAddress,
@@ -45,7 +46,7 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
   const { switchChain } = useSwitchChain()
   const wrongChain = isConnected && chainId !== TARGET_CHAIN_ID
   const shareBase = useShareBase()
-  const shareLink = shareBase ? `${shareBase}/#/payment/${paymentId.toString()}` : undefined
+  const shareLink = shareBase ? `${shareBase}/${networkQuery()}#/payment/${paymentId.toString()}` : undefined
 
   const [step, setStep] = useState<TxStep>('idle')
   const [txError, setTxError] = useState('')
@@ -517,7 +518,7 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
 
       {wrongChain && (
         <div className="no-print">
-          <TxButton onClick={handleSwitchChain} label="Switch to Arc Mainnet" variant="secondary" />
+          <TxButton onClick={handleSwitchChain} label={`Switch to ${NETWORK.label}`} variant="secondary" />
         </div>
       )}
 

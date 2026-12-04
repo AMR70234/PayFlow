@@ -3,7 +3,9 @@ import { useAccount } from 'wagmi'
 import { ArrowLeft } from 'lucide-react'
 import PayFlowLogo from './PayFlowLogo'
 import { explorerAddress, formatAddress } from '../utils'
-import { ARC_MAINNET_CHAIN_ID, PAYFLOW_ESCROW, TARGET_CHAIN_ID } from '../contract'
+import { PAYFLOW_ESCROW, TARGET_CHAIN_ID } from '../contract'
+import { NETWORK } from '../network'
+import NetworkSwitch from './NetworkSwitch'
 import { ARC_DOCS_URL, REPO_URL } from '../links'
 import { TokenUSDC } from '@web3icons/react'
 
@@ -66,6 +68,7 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            <NetworkSwitch />
             {wrongChain && (
               <div
                 className="rounded-full px-3 py-1 text-xs font-medium"
@@ -121,11 +124,11 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
             color: 'var(--danger)',
           }}
         >
-          Switch to Arc Mainnet to use PayFlow
+          Switch your wallet to {NETWORK.label} to use PayFlow
         </div>
       )}
 
-      {TARGET_CHAIN_ID === ARC_MAINNET_CHAIN_ID && (
+      {NETWORK.realMoney ? (
         <div
           className="no-print px-4 py-2 text-center text-xs"
           style={{
@@ -136,6 +139,27 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
         >
           Arc Mainnet: real USDC. This contract has not had an independent security audit, so use small
           amounts.
+        </div>
+      ) : (
+        <div
+          className="no-print px-4 py-2 text-center text-xs"
+          style={{
+            background: 'rgba(139,124,248,0.1)',
+            borderBottom: '1px solid rgba(139,124,248,0.25)',
+            color: 'var(--muted)',
+          }}
+        >
+          Arc Testnet: practice mode with test USDC that has no real value. Get test USDC at{' '}
+          <a
+            href="https://faucet.circle.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+            style={{ color: 'var(--accent)' }}
+          >
+            faucet.circle.com
+          </a>
+          .
         </div>
       )}
 
@@ -148,7 +172,7 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
         style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}
       >
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <span>PayFlow on Arc Mainnet. Not independently audited.</span>
+          <span>PayFlow on {NETWORK.label}. Not independently audited.</span>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-1" aria-label="Project links">
             <a href="#/docs" className="hover:underline">
               Docs

@@ -1,12 +1,12 @@
 import { ExternalLink } from 'lucide-react'
-import { ARC_MAINNET_CHAIN_ID, PAYFLOW_ESCROW, USDC_ADDRESS } from '../contract'
+import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, USDC_ADDRESS } from '../contract'
+import { NETWORK } from '../network'
 import { explorerAddress, explorerTx } from '../utils'
 import { REPO_URL } from '../links'
 import { IDEAS, LIMITS, RULES, STATES } from '../docsContent'
 import CopyButton from './CopyButton'
 import ProtocolStats from './ProtocolStats'
 
-const DEPLOY_TX = '0x638418482855b26676429909838203a68eb9b07af0b497b1d140138e61232343'
 const RETIRED_CONTRACT = '0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -67,7 +67,7 @@ export default function Docs() {
           Documentation
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-          PayFlow is a USDC escrow on Arc Mainnet. A payer locks USDC in a smart contract, releases it when the work is
+          PayFlow is a USDC escrow on Arc. A payer locks USDC in a smart contract, releases it when the work is
           done, and the recipient claims it. This page describes exactly what the contract allows.
         </p>
       </div>
@@ -140,7 +140,7 @@ export default function Docs() {
 
       <Section title="Contract">
         <Card>
-          <InfoRow label="Network">Arc Mainnet, chain ID {ARC_MAINNET_CHAIN_ID}</InfoRow>
+          <InfoRow label="Network">{NETWORK.label}, chain ID {TARGET_CHAIN_ID}{NETWORK.realMoney ? '' : ' (test USDC, no real value)'}</InfoRow>
           <InfoRow label="PayFlowEscrow">
             <span className="mono break-all text-xs">{PAYFLOW_ESCROW.address}</span>{' '}
             <CopyButton value={PAYFLOW_ESCROW.address} label="contract address" />
@@ -149,7 +149,7 @@ export default function Docs() {
             <span className="mono break-all text-xs">{USDC_ADDRESS}</span>
           </InfoRow>
           <InfoRow label="Deployment transaction">
-            <ExtLink href={explorerTx(DEPLOY_TX)}>View on explorer</ExtLink>
+            <ExtLink href={explorerTx(NETWORK.deployTx)}>View on explorer</ExtLink>
           </InfoRow>
           <InfoRow label="Build">Solidity 0.8.28, OpenZeppelin 5.1.0, 87 automated tests</InfoRow>
           <InfoRow label="Links">
@@ -161,11 +161,29 @@ export default function Docs() {
             </span>
           </InfoRow>
         </Card>
-        <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--subtle)' }}>
-          An earlier first version of the contract (
-          <span className="mono">{RETIRED_CONTRACT}</span>) is retired and no longer used by this app. It held no
-          funds when it was retired.
-        </p>
+        {NETWORK.realMoney && (
+          <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--subtle)' }}>
+            An earlier first version of the contract (
+            <span className="mono">{RETIRED_CONTRACT}</span>) is retired and no longer used by this app. It held no
+            funds when it was retired.
+          </p>
+        )}
+        {NETWORK.escrowV2 && (
+          <div className="mt-3 rounded-2xl px-5 py-4 text-sm leading-relaxed" style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--muted)' }}>
+            <div className="font-semibold" style={{ color: 'var(--ink)' }}>
+              Arbiter version (V2), for testing
+            </div>
+            <p className="mt-1">
+              A second contract with optional dispute resolution is deployed on this network for testing. This
+              interface does not use it yet.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="mono break-all text-xs">{NETWORK.escrowV2}</span>
+              <CopyButton value={NETWORK.escrowV2} label="V2 contract address" />
+              <ExtLink href={explorerAddress(NETWORK.escrowV2)}>Explorer</ExtLink>
+            </div>
+          </div>
+        )}
       </Section>
 
       <Section title="Under consideration">

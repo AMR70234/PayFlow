@@ -15,6 +15,7 @@ import {
   KeyRound,
 } from 'lucide-react'
 import { PAYFLOW_ESCROW } from '../contract'
+import { NETWORK } from '../network'
 import { explorerAddress } from '../utils'
 import { REPO_URL } from '../links'
 import CopyButton from './CopyButton'
@@ -86,7 +87,7 @@ const FAQ = [
   },
   {
     q: 'Which wallet and network do I need?',
-    a: 'A wallet connected to Arc Mainnet (chain ID 5042) holding USDC. The app asks you to switch if you are on another network.',
+    a: `A wallet connected to ${NETWORK.label} (chain ID ${NETWORK.chainId}) holding ${NETWORK.realMoney ? 'USDC' : 'test USDC'}. The app asks you to switch if you are on another network.`,
   },
   {
     q: 'Can the deadline be very short?',
@@ -143,7 +144,7 @@ export default function Landing() {
             className="inline-block rounded-full px-3 py-1 text-xs font-medium"
             style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)', color: 'var(--muted)' }}
           >
-            Live on Arc Mainnet, paid in USDC
+            {NETWORK.realMoney ? 'Live on Arc Mainnet, paid in USDC' : 'Arc Testnet: practice with test USDC'}
           </span>
           <h1
             className="display mt-5 text-balance text-4xl font-bold leading-tight sm:text-5xl"
@@ -279,7 +280,7 @@ export default function Landing() {
         >
           <div className="min-w-0">
             <div className="text-xs" style={{ color: 'var(--subtle)' }}>
-              Contract on Arc Mainnet
+              Contract on {NETWORK.label}
             </div>
             <div className="mono mt-0.5 break-all text-xs" style={{ color: 'var(--ink-2)' }}>
               {PAYFLOW_ESCROW.address}

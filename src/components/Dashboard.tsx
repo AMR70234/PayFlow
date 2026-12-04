@@ -2,6 +2,7 @@ import { useAccount, useReadContract, useReadContracts } from 'wagmi'
 import { erc20Abi } from 'viem'
 import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign, Link2 } from 'lucide-react'
 import { PAYFLOW_ESCROW, USDC_ADDRESS, TARGET_CHAIN_ID, PaymentStatus } from '../contract'
+import { NETWORK } from '../network'
 import { formatUsdc, formatAddress, formatDeadline, isDeadlinePassed } from '../utils'
 import type { PaymentStruct } from '../contract'
 import StatusBadge from './StatusBadge'
@@ -153,7 +154,7 @@ export default function Dashboard({
           </div>
           <p className="mt-2 text-sm" style={{ color: 'var(--subtle)' }}>
             {isConnected
-              ? `${formatAddress(address!)} on Arc Mainnet`
+              ? `${formatAddress(address!)} on ${NETWORK.label}`
               : 'Connect your wallet to get started'}
           </p>
         </div>

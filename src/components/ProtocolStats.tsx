@@ -1,6 +1,7 @@
 import { erc20Abi } from 'viem'
 import { useReadContract, useReadContracts } from 'wagmi'
 import { PAYFLOW_ESCROW, PaymentStatus, TARGET_CHAIN_ID, USDC_ADDRESS, type PaymentStruct } from '../contract'
+import { NETWORK } from '../network'
 import { formatUsdc } from '../utils'
 
 // Only the most recent payments are read for the volume figures, so the page stays fast.
@@ -90,7 +91,7 @@ export default function ProtocolStats() {
         />
       </div>
       <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>
-        Read from the contract on Arc Mainnet and refreshed every minute.
+        Read from the contract on {NETWORK.label} and refreshed every minute.
         {truncated ? ` Completed and volume figures cover the latest ${SAMPLE} payments.` : ''}
       </p>
     </div>

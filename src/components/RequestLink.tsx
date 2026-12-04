@@ -3,6 +3,7 @@ import { useAccount } from 'wagmi'
 import { Check, Copy, DollarSign, FileText, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { getShareBase } from '../lib/share'
+import { NETWORK_KEY } from '../network'
 import { buildRequestQuery, clampNote, isValidAmount } from '../paymentRequest'
 import { formatAddress } from '../utils'
 
@@ -35,7 +36,7 @@ export default function RequestLink() {
   const amountValid = isValidAmount(amount)
   const link =
     base && isConnected && address && amountValid
-      ? `${base}/?${buildRequestQuery({ recipient: address, amount, description: note.trim() })}`
+      ? `${base}/?${buildRequestQuery({ recipient: address, amount, description: note.trim() })}${NETWORK_KEY === 'testnet' ? '&network=testnet' : ''}`
       : ''
 
   async function handleCopy() {

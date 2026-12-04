@@ -53,3 +53,13 @@ Constructor arg: `0x3600000000000000000000000000000000000000` (Arc Testnet USDC)
 bun install
 bun run dev
 ```
+
+
+## Networks and contracts (updated 2026-12-04)
+
+- Mainnet (5042), used by the app: PayFlowEscrow v1 `0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0`. The first-version contract `0x2b3176f8D3d0C5D1D58e662c5a7180E4E9fEf71B` is retired.
+- Testnet (5042002), used by the app: PayFlowEscrow v1 (hardened) `0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494`, deploy tx `0x86bf4b90441a1e31d3e57c133d11e418bbc053077e64ab79693e1fe3875caccb`.
+- Testnet only, not used by the interface yet: PayFlowEscrowV2 (optional arbiter) `0x3db10882fabce63bb65c0b827e7297f28516e8b7`, deploy tx `0xa51352527894b4bcea49fff4912c72fc96205bd2ed58fb8892ffb74eb428abfd`.
+- Older Testnet contract `0x100b29f17ee15e685c006d3cd067737d99060a22` (first version) is no longer used.
+- The network is chosen in `src/network.ts` (saved choice or `?network=`), and switching reloads the page.
+- V2 must not go to Mainnet before an independent security review. Next work: the V2 interface (arbiter proposal and acceptance, dispute, decision, withdrawals, replacement, fallback).

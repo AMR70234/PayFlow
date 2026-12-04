@@ -1,13 +1,20 @@
 {
-  "contractAddress": "0x100b29f17ee15e685c006d3cd067737d99060a22",
+  "contractAddress": "0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494",
   "network": "ARC-TESTNET",
   "deployerWalletId": "3c2464b2-8369-52e2-a782-800bbeca5396",
   "contract_code_path": "/home/user/app/contracts/PayFlowEscrow.sol",
   "contract_compiled_code_path": "/home/user/app/contracts/out/PayFlowEscrow.sol/PayFlowEscrow.json",
   "contract_network_and_links": {
-    "Arc Testnet": "https://explorer.testnet.arc.io/address/0x100b29f17ee15e685c006d3cd067737d99060a22"
+    "Arc Testnet": "https://explorer.testnet.arc.io/address/0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494"
   },
   "contract_deployments": [
+    {
+      "chain": "Arc Testnet",
+      "address": "0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494",
+      "explorerUrl": "https://explorer.testnet.arc.io/address/0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494",
+      "txHash": "0x86bf4b90441a1e31d3e57c133d11e418bbc053077e64ab79693e1fe3875caccb",
+      "deployedAt": "2026-12-04T05:51:38.651Z"
+    },
     {
       "chain": "Arc Testnet",
       "address": "0x100b29f17ee15e685c006d3cd067737d99060a22",
@@ -27,6 +34,19 @@
         }
       ],
       "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "MAX_DESCRIPTION_LENGTH",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "view"
     },
     {
       "type": "function",
@@ -122,6 +142,40 @@
     },
     {
       "type": "function",
+      "name": "getPayerPaymentsPaginated",
+      "inputs": [
+        {
+          "name": "payer",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "offset",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "limit",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ids",
+          "type": "uint256[]",
+          "internalType": "uint256[]"
+        },
+        {
+          "name": "total",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
       "name": "getPayment",
       "inputs": [
         {
@@ -201,6 +255,40 @@
           "name": "",
           "type": "uint256[]",
           "internalType": "uint256[]"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "getRecipientPaymentsPaginated",
+      "inputs": [
+        {
+          "name": "recipient",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "offset",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "limit",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ids",
+          "type": "uint256[]",
+          "internalType": "uint256[]"
+        },
+        {
+          "name": "total",
+          "type": "uint256",
+          "internalType": "uint256"
         }
       ],
       "stateMutability": "view"
@@ -440,12 +528,27 @@
     },
     {
       "type": "error",
+      "name": "DeadlineExpired",
+      "inputs": []
+    },
+    {
+      "type": "error",
       "name": "DeadlineNotPassed",
       "inputs": []
     },
     {
       "type": "error",
+      "name": "DescriptionTooLong",
+      "inputs": []
+    },
+    {
+      "type": "error",
       "name": "InvalidDeadline",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "InvalidPaginationOffset",
       "inputs": []
     },
     {
@@ -468,6 +571,11 @@
           "internalType": "enum PayFlowEscrow.PaymentStatus"
         }
       ]
+    },
+    {
+      "type": "error",
+      "name": "InvalidUsdcAddress",
+      "inputs": []
     },
     {
       "type": "error",
@@ -494,11 +602,6 @@
           "internalType": "address"
         }
       ]
-    },
-    {
-      "type": "error",
-      "name": "TransferFailed",
-      "inputs": []
     },
     {
       "type": "error",

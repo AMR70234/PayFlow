@@ -1,27 +1,25 @@
 /**
  * PayFlowEscrow contract config
- * Deployed on Arc Testnet:  0x100b29f17ee15e685c006d3cd067737d99060a22
- * Deployed on Arc Mainnet:  0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0
- * Mainnet deploy tx: 0x638418482855b26676429909838203a68eb9b07af0b497b1d140138e61232343
- * (Replaces the first-version contract 0x2b3176f8...f71B, which lacked the hardening changes.)
- *
- * NOTE: This frontend is configured for Arc MAINNET (chain 5042).
- * Transactions use real USDC.
+ * Which network and contract the app uses is decided in ./network.ts (Mainnet by default, Testnet by choice).
+ * Mainnet: 0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0 (real USDC).
+ * Testnet: 0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494 (test USDC).
+ * (The first-version Mainnet contract 0x2b3176f8...f71B is retired.)
  */
 // ABI of the deployed PayFlowEscrow. Kept in src so the app builds without running forge first.
 import abiRaw from './abi/PayFlowEscrow.abi.json'
 import { getUsdc, requireChain } from '@/onchain-facts'
 import { arcTestnet } from 'viem/chains'
 import type { Abi } from 'viem'
+import { NETWORK } from './network'
 
 export const ARC_TESTNET_CHAIN_ID = arcTestnet.id // 5042002
 export const ARC_MAINNET_CHAIN_ID = 5042
 
-// Target chain for this app — Arc Mainnet
-export const TARGET_CHAIN_ID = ARC_MAINNET_CHAIN_ID
+// Chain the app is currently using (Arc Mainnet or Arc Testnet, see ./network.ts)
+export const TARGET_CHAIN_ID = NETWORK.chainId
 
 export const PAYFLOW_ESCROW = {
-  address: '0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0' as `0x${string}`,
+  address: NETWORK.escrow,
   abi: abiRaw as Abi,
 } as const
 
