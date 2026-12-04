@@ -5,6 +5,8 @@ import CreatePayment from './components/CreatePayment'
 import PaymentDetail from './components/PaymentDetail'
 import MyPayments from './components/MyPayments'
 import RequestLink from './components/RequestLink'
+import Landing from './components/Landing'
+import { useAccount } from 'wagmi'
 import { parsePaymentRequest, type PaymentRequest } from './paymentRequest'
 
 type View =
@@ -15,6 +17,10 @@ type View =
   | { page: 'my-payments' }
 
 export default function App() {
+  // Visitors without a connected wallet see the explainer instead of an empty dashboard.
+  // 'connecting' and 'reconnecting' are excluded so a returning user does not see a flash of it.
+  const { status } = useAccount()
+
   // A shared request link (?to=&amount=&note=) opens the create form prefilled.
   const [request, setRequest] = useState<PaymentRequest | undefined>(() =>
     parsePaymentRequest(window.location.search),
@@ -57,7 +63,9 @@ export default function App() {
 
   return (
     <Layout title={getTitle()} onBack={getOnBack()}>
-      {view.page === 'dashboard' && (
+      {view.page === 'dashboard' && status === 'disconnected' && <Landing />}
+
+      {view.page === 'dashboard' && status !== 'disconnected' && (
         <Dashboard
           onCreatePayment={() => go({ page: 'create' })}
           onRequestPayment={() => go({ page: 'request' })}

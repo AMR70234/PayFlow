@@ -36,6 +36,8 @@ After the claim, the payment status is Claimed and the contract holds 0 USDC. Th
 
 ## Features
 
+- **Landing page for new visitors:** before a wallet is connected, the app explains how a payment works, what is and is not guaranteed, and answers common questions.
+- Footer with links to the contract, the source code and the Arc docs, and a friendly error screen if the page ever crashes.
 - Create a payment with recipient, amount, description and deadline, then fund, release, claim or refund it.
 - **Request links:** generate a link that opens PayFlow with the recipient, amount and note already filled in. The payer still reviews every field and confirms in their own wallet.
 - **Receipts:** print or save any payment as a PDF from its detail page.

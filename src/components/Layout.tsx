@@ -2,8 +2,9 @@ import { ConnectKitButton } from 'connectkit'
 import { useAccount } from 'wagmi'
 import { ArrowLeft } from 'lucide-react'
 import PayFlowLogo from './PayFlowLogo'
-import { formatAddress } from '../utils'
-import { ARC_MAINNET_CHAIN_ID, TARGET_CHAIN_ID } from '../contract'
+import { explorerAddress, formatAddress } from '../utils'
+import { ARC_MAINNET_CHAIN_ID, PAYFLOW_ESCROW, TARGET_CHAIN_ID } from '../contract'
+import { ARC_DOCS_URL, REPO_URL } from '../links'
 import { TokenUSDC } from '@web3icons/react'
 
 interface LayoutProps {
@@ -135,6 +136,31 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
       )}
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+
+      <footer
+        className="no-print border-t px-4 pb-20 pt-6 text-xs"
+        style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}
+      >
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <span>PayFlow on Arc Mainnet. Not independently audited.</span>
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1" aria-label="Project links">
+            <a
+              href={explorerAddress(PAYFLOW_ESCROW.address)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:underline"
+            >
+              Contract
+            </a>
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              Source code
+            </a>
+            <a href={ARC_DOCS_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              Arc docs
+            </a>
+          </nav>
+        </div>
+      </footer>
     </div>
   )
 }
