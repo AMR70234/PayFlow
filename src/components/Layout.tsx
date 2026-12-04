@@ -19,6 +19,10 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
 
   return (
     <div className="min-h-dvh flex flex-col">
+      <a href="#main-content" className="skip-link no-print">
+        Skip to content
+      </a>
+
       {/* Noise grain overlay */}
       <div className="bg-noise" aria-hidden="true" />
 
@@ -135,7 +139,9 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 outline-none">
+        {children}
+      </main>
 
       <footer
         className="no-print border-t px-4 pb-20 pt-6 text-xs"

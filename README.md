@@ -36,6 +36,10 @@ After the claim, the payment status is Claimed and the contract holds 0 USDC. Th
 
 ## Features
 
+- **Link previews:** sharing the site on X, LinkedIn, Farcaster or Telegram shows a branded card (`public/og-image.png`).
+- **Accessibility:** visible keyboard focus, a skip-to-content link, and no background animation for people who prefer reduced motion.
+- **Security contact:** `SECURITY.md` and `/.well-known/security.txt` point to GitHub's private vulnerability reporting.
+
 - **Live numbers from the contract:** payments created, completed, volume settled and USDC currently held in escrow, shown on the landing page and the Docs page. Only totals are shown, never individual payments or addresses.
 - **Docs page** (`#/docs`): the payment lifecycle, who can do what, limits and risks, and the contract details with links.
 - **Shareable payment pages:** every payment has a link such as `#/payment/2` that anyone can open without a wallet to see its status. Payment data is public onchain, so the page shows what the explorer already shows.

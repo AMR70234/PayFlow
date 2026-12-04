@@ -7,7 +7,7 @@ import { formatUsdc } from '../utils'
 const SAMPLE = 200
 const REFRESH_MS = 60_000
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint }: { label: string; value: string | undefined; hint?: string }) {
   return (
     <div
       className="rounded-2xl p-4"
@@ -17,7 +17,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
         {label}
       </div>
       <div className="display mt-1 text-xl font-bold tabular-nums" style={{ color: 'var(--ink)' }}>
-        {value}
+        {value ?? <span className="skeleton" role="status" aria-label="Loading" />}
       </div>
       {hint && (
         <div className="mt-0.5 text-xs" style={{ color: 'var(--subtle)' }}>
@@ -76,16 +76,16 @@ export default function ProtocolStats() {
   return (
     <div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Payments created" value={total !== undefined ? String(total) : '...'} />
-        <Stat label="Completed" value={ready ? String(completed.length) : '...'} />
+        <Stat label="Payments created" value={total !== undefined ? String(total) : undefined} />
+        <Stat label="Completed" value={ready ? String(completed.length) : undefined} />
         <Stat
           label="Volume settled"
-          value={ready ? `${formatUsdc(settled)} USDC` : '...'}
+          value={ready ? `${formatUsdc(settled)} USDC` : undefined}
           hint="Claimed by recipients"
         />
         <Stat
           label="Held in escrow now"
-          value={held !== undefined ? `${formatUsdc(held)} USDC` : '...'}
+          value={held !== undefined ? `${formatUsdc(held)} USDC` : undefined}
           hint="Balance of the contract"
         />
       </div>
