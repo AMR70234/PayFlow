@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { PAYFLOW_ESCROW } from '../contract'
 import { NETWORK } from '../network'
+import { V2_ENABLED } from '../contractV2'
 import { explorerAddress } from '../utils'
 import { REPO_URL } from '../links'
 import CopyButton from './CopyButton'
@@ -71,7 +72,9 @@ const FACTS = [
 const FAQ = [
   {
     q: 'Who controls the release?',
-    a: 'Only the payer can release a funded payment, and only the recipient can claim it afterwards. PayFlow has no arbiter, so it fits payments between people who already trust each other to some degree.',
+    a: V2_ENABLED
+      ? 'Only the payer can release a funded payment, and only the recipient can claim it afterwards. You can also name an arbiter. If you disagree while the payment is funded, the arbiter decides how to split the money.'
+      : 'Only the payer can release a funded payment, and only the recipient can claim it afterwards. PayFlow has no arbiter, so it fits payments between people who already trust each other to some degree.',
   },
   {
     q: 'What if the work is never delivered?',

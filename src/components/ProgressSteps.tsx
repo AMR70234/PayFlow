@@ -7,14 +7,22 @@ interface ProgressStepsProps {
 
 const NORMAL_STEPS = ['Created', 'Funded', 'Released', 'Claimed']
 const REFUND_STEPS = ['Created', 'Funded', 'Refunded']
+const DISPUTE_STEPS = ['Created', 'Funded', 'Dispute', 'Resolved']
 
 /** Where a payment is in its lifecycle. Refunded payments show their own shorter path. */
 export default function ProgressSteps({ status }: ProgressStepsProps) {
   const refunded = status === PaymentStatus.Refunded
-  const steps = refunded ? REFUND_STEPS : NORMAL_STEPS
-  // Claimed and Refunded are final: every step is complete
-  const final = status === PaymentStatus.Claimed || refunded
-  const current = refunded ? steps.length - 1 : Number(status)
+  const disputed = status === PaymentStatus.Disputed || status === PaymentStatus.Resolved
+  const steps = disputed ? DISPUTE_STEPS : refunded ? REFUND_STEPS : NORMAL_STEPS
+  // Claimed, Refunded and Resolved are final: every step is complete
+  const final = status === PaymentStatus.Claimed || refunded || status === PaymentStatus.Resolved
+  const current = disputed
+    ? status === PaymentStatus.Disputed
+      ? 2
+      : 3
+    : refunded
+      ? steps.length - 1
+      : Number(status)
 
   return (
     <ol

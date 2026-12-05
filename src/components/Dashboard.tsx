@@ -1,26 +1,18 @@
-import { useAccount, useReadContract, useReadContracts } from 'wagmi'
+import { useAccount, useReadContract } from 'wagmi'
 import { erc20Abi } from 'viem'
-import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign, Link2 } from 'lucide-react'
-import { PAYFLOW_ESCROW, USDC_ADDRESS, TARGET_CHAIN_ID, PaymentStatus } from '../contract'
+import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign, Link2, Scale } from 'lucide-react'
+import { USDC_ADDRESS, TARGET_CHAIN_ID } from '../contract'
+import { PaymentStatus } from '../status'
+import { useMyPayments, MAX_PER_CONTRACT } from '../hooks/useMyPayments'
 import { NETWORK } from '../network'
 import { formatUsdc, formatAddress, formatDeadline, isDeadlinePassed } from '../utils'
-import type { PaymentStruct } from '../contract'
 import StatusBadge from './StatusBadge'
 import { TokenUSDC } from '@web3icons/react'
-
-// How many of a wallet's newest payments the dashboard reads for its numbers
-const MAX_TRACKED = 100
-
-// Typed contract config for useReadContracts (requires Abi literal type)
-const ESCROW = {
-  address: PAYFLOW_ESCROW.address,
-  abi: PAYFLOW_ESCROW.abi,
-}
 
 interface DashboardProps {
   onCreatePayment: () => void
   onRequestPayment: () => void
-  onViewPayment: (id: bigint) => void
+  onViewPayment: (id: bigint, version: 1 | 2) => void
   onMyPayments: () => void
 }
 
@@ -72,52 +64,17 @@ export default function Dashboard({
     query: { enabled: !!address },
   })
 
-  const { data: payerIdsRaw } = useReadContract({
-    ...ESCROW,
-    functionName: 'getPayerPayments',
-    args: address ? [address] : undefined,
-    chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!address },
-  })
-
-  const { data: recipientIdsRaw } = useReadContract({
-    ...ESCROW,
-    functionName: 'getRecipientPayments',
-    args: address ? [address] : undefined,
-    chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!address },
-  })
-
-  const payerIds = payerIdsRaw as readonly bigint[] | undefined
-  const recipientIds = recipientIdsRaw as readonly bigint[] | undefined
-
-  // Every payment the connected wallet is part of (payer or recipient), newest first.
-  // Only the newest MAX_TRACKED are read, which keeps the page fast for busy wallets.
-  const allIds = [...(payerIds ?? []), ...(recipientIds ?? [])]
-  const uniqueIds = [...new Set(allIds.map(String))].map((s) => BigInt(s))
-  const myIds = uniqueIds.sort((a, b) => (a > b ? -1 : 1)).slice(0, MAX_TRACKED)
-  const truncated = new Set(allIds.map(String)).size > MAX_TRACKED
-
-  const { data: myPaymentsData, isLoading: myPaymentsLoading } = useReadContracts({
-    contracts: myIds.map((id) => ({
-      ...ESCROW,
-      functionName: 'getPayment' as const,
-      args: [id] as const,
-      chainId: TARGET_CHAIN_ID,
-    })),
-    query: { enabled: isConnected && myIds.length > 0 },
-  })
-
-  const myPayments = (myPaymentsData ?? []).flatMap((r) =>
-    r.status === 'success' ? [r.result as PaymentStruct] : [],
-  )
+  // Every payment the wallet takes part in, from both contracts, newest first
+  const { items, isLoading: myPaymentsLoading, truncated } = useMyPayments(address)
+  const myPayments = items.filter((p) => p.role !== 'arbiter')
+  const toDecide = items.filter((p) => p.role === 'arbiter' && p.status === PaymentStatus.Disputed)
   const recentPayments = isConnected ? myPayments.slice(0, 5) : []
 
   // Real per-status numbers, computed from the payments themselves
   const countOf = (...statuses: PaymentStatus[]) =>
     myPayments.filter((p) => statuses.includes(p.status)).length
   const heldInEscrow = myPayments
-    .filter((p) => p.status === PaymentStatus.Funded || p.status === PaymentStatus.Released)
+    .filter((p) => [PaymentStatus.Funded, PaymentStatus.Released, PaymentStatus.Disputed].includes(p.status))
     .reduce((sum, p) => sum + p.amount, 0n)
   const statsReady = isConnected && !myPaymentsLoading
   const statValue = (value: string | number) => (!isConnected ? '—' : statsReady ? value : '...')
@@ -176,21 +133,50 @@ export default function Dashboard({
         />
         <StatCard
           label="In Progress"
-          value={statValue(countOf(PaymentStatus.Funded, PaymentStatus.Released))}
+          value={statValue(countOf(PaymentStatus.Funded, PaymentStatus.Released, PaymentStatus.Disputed))}
           icon={TrendingUp}
           accent="var(--violet)"
         />
         <StatCard
           label="Completed"
-          value={statValue(countOf(PaymentStatus.Claimed))}
+          value={statValue(countOf(PaymentStatus.Claimed, PaymentStatus.Resolved))}
           icon={CheckCircle2}
           accent="var(--success)"
         />
       </div>
       {isConnected && truncated && (
         <p className="-mt-5 text-xs" style={{ color: 'var(--subtle)' }}>
-          Numbers cover your latest {MAX_TRACKED} payments.
+          Numbers cover your latest {MAX_PER_CONTRACT} payments on each contract.
         </p>
+      )}
+
+      {toDecide.length > 0 && (
+        <div
+          className="rounded-2xl p-4"
+          style={{ background: 'rgba(242,178,92,0.08)', border: '1px solid rgba(242,178,92,0.25)' }}
+        >
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+            <Scale className="size-4" style={{ color: '#f2b25c' }} />
+            Waiting for your decision ({toDecide.length})
+          </div>
+          <div className="space-y-2">
+            {toDecide.map((p) => (
+              <button
+                key={`${p.version}-${Number(p.id)}`}
+                onClick={() => onViewPayment(p.id, p.version)}
+                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm hover:bg-white/[0.04]"
+                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+              >
+                <span style={{ color: 'var(--ink-2)' }}>
+                  #{Number(p.id)} {p.description || '(No description)'}
+                </span>
+                <span className="tabular-nums font-semibold" style={{ color: 'var(--ink)' }}>
+                  {formatUsdc(p.amount)} USDC
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Actions */}
@@ -263,8 +249,8 @@ export default function Dashboard({
                 const expired = isDeadlinePassed(p.deadline)
                 return (
                   <button
-                    key={Number(p.id)}
-                    onClick={() => onViewPayment(p.id)}
+                    key={`${p.version}-${Number(p.id)}`}
+                    onClick={() => onViewPayment(p.id, p.version)}
                     className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-white/[0.03]"
                   >
                     <div className="flex items-center gap-3">

@@ -5,18 +5,21 @@ import {
   useWaitForTransactionReceipt,
   useSwitchChain,
 } from 'wagmi'
-import { parseUnits, isAddress } from 'viem'
+import { parseUnits, isAddress, parseEventLogs, type TransactionReceipt } from 'viem'
 import { toast } from 'sonner'
-import { Info, ExternalLink, Calendar, DollarSign, User, FileText } from 'lucide-react'
+import { Info, ExternalLink, Calendar, DollarSign, User, FileText, Scale } from 'lucide-react'
 import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, USDC_DECIMALS } from '../contract'
 import { NETWORK } from '../network'
+import { PAYFLOW_ESCROW_V2, V2_ENABLED } from '../contractV2'
+import { sameAddress, ZERO_ADDRESS } from '../paymentActions'
 import { explorerTx, parseOnchainError } from '../utils'
 import { clampNote, type PaymentRequest } from '../paymentRequest'
 import TxButton from './TxButton'
 import ConfirmPaymentDialog from './ConfirmPaymentDialog'
 
 interface CreatePaymentProps {
-  onSuccess: (paymentId: bigint) => void
+  /** Called once the payment exists onchain. `paymentId` is 0 when it could not be read. */
+  onSuccess: (paymentId: bigint, version: 1 | 2) => void
   /** Values from a shared payment request link. Always re-checked by the user. */
   prefill?: PaymentRequest
 }
@@ -50,6 +53,15 @@ function inMinutes(minutes: number): { date: string; time: string } {
   return { date: localDateString(d), time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` }
 }
 
+/** The id of the payment created in this transaction, read from the arbiter contract's event. */
+function createdPaymentId(receipt: TransactionReceipt | undefined): bigint {
+  if (!receipt || !PAYFLOW_ESCROW_V2) return 0n
+  const logs = parseEventLogs({ abi: PAYFLOW_ESCROW_V2.abi, eventName: 'PaymentCreated', logs: receipt.logs })
+  const own = logs.find((l) => sameAddress(l.address, PAYFLOW_ESCROW_V2?.address))
+  const id = (own?.args as { paymentId?: bigint } | undefined)?.paymentId
+  return typeof id === 'bigint' ? id : 0n
+}
+
 // Computed once at module load (not during render): the earliest date the picker offers
 const MIN_DATE = localDateString(new Date())
 
@@ -60,6 +72,7 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
   const [recipient, setRecipient] = useState(prefill?.recipient ?? '')
   const [amount, setAmount] = useState(prefill?.amount ?? '')
   const [description, setDescription] = useState(prefill?.description ?? '')
+  const [arbiter, setArbiter] = useState('')
   const [deadlineDate, setDeadlineDate] = useState('')
   const [deadlineTime, setDeadlineTime] = useState('23:59')
   const [deadlinePreset, setDeadlinePreset] = useState<number | null>(null)
@@ -68,15 +81,20 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
   const [confirmDeadlineTs, setConfirmDeadlineTs] = useState<number | null>(null)
 
   const { writeContract, data: hash, isPending } = useWriteContract()
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash })
+  const { data: receipt, isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash })
 
   // Navigate on success
   const navigatedRef = useRef(false)
   useEffect(() => {
     if (isSuccess && !navigatedRef.current) {
       navigatedRef.current = true
-      toast.success('Payment created! Deposit USDC to activate it.')
-      onSuccess(0n)
+      toast.success(
+        arbiter.trim()
+          ? 'Payment created! The recipient must accept the arbiter before you can deposit.'
+          : 'Payment created! Deposit USDC to activate it.',
+      )
+      if (PAYFLOW_ESCROW_V2) onSuccess(createdPaymentId(receipt), 2)
+      else onSuccess(0n, 1)
     }
   }, [isSuccess]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -88,6 +106,11 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
 
   const wrongChain = isConnected && chainId !== TARGET_CHAIN_ID
   const recipientValid = isAddress(recipient) && recipient.toLowerCase() !== address?.toLowerCase()
+  const arbiterText = arbiter.trim()
+  const arbiterFormatBad = arbiterText.length > 0 && !isAddress(arbiterText)
+  const arbiterRoleBad =
+    arbiterText.length > 0 && (sameAddress(arbiterText, recipient) || sameAddress(arbiterText, address))
+  const arbiterValid = !arbiterFormatBad && !arbiterRoleBad
   const amountValid = !!amount && Number(amount) > 0
   // deadline validity checked at submit time to avoid Date.now() in render
   const hasDeadlineDate = !!deadlineDate
@@ -96,6 +119,7 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
     isConnected &&
     !wrongChain &&
     recipientValid &&
+    arbiterValid &&
     amountValid &&
     hasDeadlineDate &&
     description.trim().length > 0
@@ -132,16 +156,22 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
       return
     }
     try {
-      writeContract({
-        ...PAYFLOW_ESCROW,
-        functionName: 'createPayment',
-        args: [
-          recipient,
-          parseUnits(amount, USDC_DECIMALS),
-          description.trim(),
-          BigInt(confirmDeadlineTs),
-        ],
-      })
+      const baseArgs = [
+        recipient,
+        parseUnits(amount, USDC_DECIMALS),
+        description.trim(),
+        BigInt(confirmDeadlineTs),
+      ] as const
+      if (PAYFLOW_ESCROW_V2) {
+        // New payments use the arbiter contract. No arbiter means the zero address.
+        writeContract({
+          ...PAYFLOW_ESCROW_V2,
+          functionName: 'createPayment',
+          args: [...baseArgs, arbiterText || ZERO_ADDRESS],
+        })
+      } else {
+        writeContract({ ...PAYFLOW_ESCROW, functionName: 'createPayment', args: baseArgs })
+      }
     } catch (e) {
       setConfirmDeadlineTs(null)
       setFormError(parseOnchainError(e))
@@ -350,6 +380,44 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
             )}
           </p>
         </div>
+
+        {/* Arbiter (only where the arbiter contract exists) */}
+        {V2_ENABLED && (
+          <div>
+            <label
+              className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"
+              style={{ color: 'var(--muted)' }}
+            >
+              <Scale className="size-3.5" /> Arbiter (optional)
+            </label>
+            <input
+              value={arbiter}
+              onChange={(e) => setArbiter(e.target.value.trim())}
+              placeholder="0x... or leave empty"
+              aria-label="Arbiter address"
+              className="mono w-full rounded-xl px-4 py-3 text-sm outline-none transition-colors placeholder:opacity-30"
+              style={{
+                background: 'var(--surface-strong)',
+                border: `1px solid ${arbiterFormatBad || arbiterRoleBad ? 'var(--danger)' : 'var(--border)'}`,
+                color: 'var(--ink)',
+              }}
+            />
+            {arbiterFormatBad && (
+              <p className="mt-1 text-xs" style={{ color: 'var(--danger)' }}>
+                Enter a valid Ethereum address.
+              </p>
+            )}
+            {arbiterRoleBad && (
+              <p className="mt-1 text-xs" style={{ color: 'var(--danger)' }}>
+                The arbiter cannot be you or the recipient.
+              </p>
+            )}
+            <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--subtle)' }}>
+              A neutral third party who can decide a dispute while the funds are locked. The recipient has to
+              accept them before you can deposit. Leave it empty for a simple escrow with no disputes.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* How it works */}
@@ -368,10 +436,14 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
         </div>
         <ul className="space-y-1.5 text-xs" style={{ color: 'var(--muted)' }}>
           <li>1. Create the payment record onchain (this transaction).</li>
-          <li>2. Approve and deposit USDC into the escrow contract.</li>
-          <li>3. Release payment once work is delivered.</li>
-          <li>4. Recipient claims USDC directly from the contract.</li>
-          <li>5. If deadline passes, you can refund yourself.</li>
+          {arbiterText && <li>2. The recipient reviews and accepts the arbiter.</li>}
+          <li>{arbiterText ? '3' : '2'}. Approve and deposit USDC into the escrow contract.</li>
+          <li>{arbiterText ? '4' : '3'}. Release payment once work is delivered.</li>
+          <li>{arbiterText ? '5' : '4'}. Recipient claims USDC directly from the contract.</li>
+          <li>{arbiterText ? '6' : '5'}. If deadline passes, you can refund yourself.</li>
+          {arbiterText && (
+            <li>If you disagree, either of you can open a dispute while the payment is funded. The arbiter then splits the money.</li>
+          )}
         </ul>
       </div>
 
@@ -428,6 +500,7 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
           amount={amount}
           description={description.trim()}
           deadlineTs={confirmDeadlineTs}
+          arbiter={arbiterText || undefined}
           isPending={isPending}
           isConfirming={isConfirming}
           onConfirm={handleConfirm}

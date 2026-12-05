@@ -88,6 +88,22 @@ export function parseOnchainError(error: unknown): string {
     if (msg.includes('invaliddeadline')) return 'Deadline must be in the future.'
     if (msg.includes('invalidrecipient')) return 'Invalid recipient address.'
     if (msg.includes('paymentnotfound')) return 'Payment not found.'
+    if (msg.includes('arbiternotaccepted')) return 'The recipient has not accepted the arbiter yet.'
+    if (msg.includes('arbitermismatch')) {
+      return 'The arbiter changed since you looked. Reload the page, check the new arbiter, and try again.'
+    }
+    if (msg.includes('replacementarbitermismatch')) {
+      return 'The proposed replacement changed since you looked. Reload the page and check it again.'
+    }
+    if (msg.includes('invalidarbiter')) {
+      return 'Choose a different arbiter: it cannot be the payer, the recipient or the current arbiter.'
+    }
+    if (msg.includes('noarbiterproposed')) return 'No arbiter is proposed for this payment.'
+    if (msg.includes('invalidbasispoints')) return 'The share must be between 0% and 100%.'
+    if (msg.includes('decisionperiodnotover')) return 'The arbiter still has time to decide (14 days).'
+    if (msg.includes('fallbacknotavailable')) return 'The 50/50 split opens 28 days after the arbiter was set.'
+    if (msg.includes('noreplacementproposed')) return 'There is no replacement arbiter to accept.'
+    if (msg.includes('nothingtowithdraw')) return 'You have nothing left to withdraw from this payment.'
     return 'Transaction failed. Please try again.'
   }
   if (msg.includes('network') || msg.includes('timeout')) {

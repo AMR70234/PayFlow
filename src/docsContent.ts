@@ -75,9 +75,21 @@ export const LIMITS = [
   'The contract has not had an independent security audit. Use small amounts.',
 ]
 
+/** Replaces the first limit on networks that have the arbiter contract. */
+export const ARBITER_LIMIT =
+  'An arbiter is optional. Without one, the payer alone decides when to release, so the recipient trusts the payer. With one, either party can freeze a funded payment and the arbiter can split the money in any proportion, so only agree to an arbiter you trust.'
+
+export const ARBITER_FLOW = [
+  'When you create a payment you can name an arbiter. The recipient has to accept that exact address before the payer can deposit.',
+  'While a payment is Funded, either party can open a dispute. That freezes the money. A released payment can no longer be disputed.',
+  'The arbiter chooses what share of the money the recipient gets, from 0% to 100%. The payer gets the rest. The arbiter never receives any of the money.',
+  'Each party then withdraws their own share, so a problem with one address cannot block the other.',
+  'If the arbiter has not decided after 14 days, either party can propose a replacement and the other party accepts it. After 28 days with no decision, either party can split the money 50/50.',
+]
+
 export const IDEAS = [
   'An independent security audit of the final contract',
-  'An optional arbiter for disputes',
+  'The arbiter on Mainnet, after an independent review (it works on Testnet now)',
   'Milestone payments',
   'Notifications when a payment changes status',
 ]

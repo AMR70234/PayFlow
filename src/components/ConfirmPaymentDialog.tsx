@@ -10,6 +10,8 @@ interface ConfirmPaymentDialogProps {
   amount: string
   description: string
   deadlineTs: number
+  /** Proposed arbiter, when there is one. */
+  arbiter?: string
   isPending: boolean
   isConfirming: boolean
   onConfirm: () => void
@@ -34,6 +36,7 @@ export default function ConfirmPaymentDialog({
   amount,
   description,
   deadlineTs,
+  arbiter,
   isPending,
   isConfirming,
   onConfirm,
@@ -86,6 +89,19 @@ export default function ConfirmPaymentDialog({
           </Row>
           <Row label="Description">{description}</Row>
           <Row label="Deadline">{new Date(deadlineTs * 1000).toLocaleString()}</Row>
+          <Row label="Arbiter">
+            {arbiter ? (
+              <>
+                <span className="mono text-xs">{arbiter}</span>
+                <p className="mt-1 text-xs" style={{ color: 'var(--subtle)' }}>
+                  The recipient must accept this arbiter before you can deposit. They can split the money if there
+                  is a dispute.
+                </p>
+              </>
+            ) : (
+              <span style={{ color: 'var(--muted)' }}>None (no disputes possible)</span>
+            )}
+          </Row>
         </div>
 
         {large && (

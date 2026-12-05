@@ -1,5 +1,5 @@
 import { PaymentStatus, STATUS_LABELS, STATUS_COLORS } from '../contract'
-import { CheckCircle2, Clock, RefreshCcw, Send, Unlock } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, RefreshCcw, Scale, Send, Unlock } from 'lucide-react'
 
 interface StatusBadgeProps {
   status: number
@@ -14,6 +14,8 @@ function StatusIcon({ status, size }: { status: number; size: string }) {
     case PaymentStatus.Released: return <Unlock className={cls} />
     case PaymentStatus.Claimed: return <CheckCircle2 className={cls} />
     case PaymentStatus.Refunded: return <RefreshCcw className={cls} />
+    case PaymentStatus.Disputed: return <AlertTriangle className={cls} />
+    case PaymentStatus.Resolved: return <Scale className={cls} />
     default: return <Clock className={cls} />
   }
 }

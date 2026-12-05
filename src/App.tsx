@@ -3,6 +3,7 @@ import Layout from './components/Layout'
 import Dashboard from './components/Dashboard'
 import CreatePayment from './components/CreatePayment'
 import PaymentDetail from './components/PaymentDetail'
+import PaymentDetailV2 from './components/PaymentDetailV2'
 import MyPayments from './components/MyPayments'
 import RequestLink from './components/RequestLink'
 import Landing from './components/Landing'
@@ -49,9 +50,9 @@ export default function App() {
     if (window.location.hash !== hash) window.history.pushState(null, '', hash)
   }
 
-  function goToDetail(id: bigint) {
+  function goToDetail(id: bigint, version: 1 | 2 = 1) {
     if (id > 0n) {
-      go({ page: 'detail', paymentId: id })
+      go({ page: 'detail', paymentId: id, version })
     } else {
       go({ page: 'my-payments' })
     }
@@ -61,7 +62,7 @@ export default function App() {
     switch (view.page) {
       case 'create': return 'New Payment'
       case 'request': return 'Request Payment'
-      case 'detail': return `Payment #${Number((view).paymentId)}`
+      case 'detail': return `Payment #${Number(view.paymentId)}`
       case 'my-payments': return 'My Payments'
       case 'docs': return 'Docs'
       default: return undefined
@@ -81,29 +82,29 @@ export default function App() {
         <Dashboard
           onCreatePayment={() => go({ page: 'create' })}
           onRequestPayment={() => go({ page: 'request' })}
-          onViewPayment={(id) => go({ page: 'detail', paymentId: id })}
+          onViewPayment={(id, version) => go({ page: 'detail', paymentId: id, version })}
           onMyPayments={() => go({ page: 'my-payments' })}
         />
       )}
 
       {view.page === 'create' && (
-        <CreatePayment prefill={request} onSuccess={(id) => goToDetail(id)} />
+        <CreatePayment prefill={request} onSuccess={(id, version) => goToDetail(id, version)} />
       )}
 
       {view.page === 'request' && <RequestLink />}
 
       {view.page === 'docs' && <Docs />}
 
-      {view.page === 'detail' && (
-        <PaymentDetail
-          paymentId={(view).paymentId}
-          onBack={() => go({ page: 'dashboard' })}
-        />
-      )}
+      {view.page === 'detail' &&
+        (view.version === 2 ? (
+          <PaymentDetailV2 paymentId={view.paymentId} onBack={() => go({ page: 'dashboard' })} />
+        ) : (
+          <PaymentDetail paymentId={view.paymentId} onBack={() => go({ page: 'dashboard' })} />
+        ))}
 
       {view.page === 'my-payments' && (
         <MyPayments
-          onViewPayment={(id) => go({ page: 'detail', paymentId: id })}
+          onViewPayment={(id, version) => go({ page: 'detail', paymentId: id, version })}
         />
       )}
     </Layout>

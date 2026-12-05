@@ -41,15 +41,16 @@ PayFlow runs on two networks, chosen with the **Mainnet / Testnet** switch in th
 | Network | Chain ID | Money | Contract the app uses |
 | --- | --- | --- | --- |
 | Arc Mainnet | 5042 | real USDC | `0xf5ACcFF6670CAE3AEFDcC849C51eF7296201eaE0` |
-| Arc Testnet | 5042002 | test USDC, no value | `0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494` |
+| Arc Testnet | 5042002 | test USDC, no value | V2 `0x3db10882fabce63bb65c0b827e7297f28516e8b7` for new payments, and the first contract `0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494` for payments made with it |
 
-### V2 with an optional arbiter (Testnet only, interface not built yet)
+### V2 with an optional arbiter (Testnet only)
 
 `contracts/PayFlowEscrowV2.sol` adds optional dispute resolution on top of the same escrow: the payer proposes an arbiter, the recipient must accept it before the deposit, either party can open a dispute while the payment is Funded, the arbiter splits the money by a percentage, and each party withdraws their own share. If the arbiter does not decide, the parties can agree on a replacement after 14 days, and after 28 days a 50/50 split can be triggered so funds are never locked. The design is in `contracts/PayFlowEscrowV2-design.md`.
 
-- Deployed on Arc Testnet at `0x3db10882fabce63bb65c0b827e7297f28516e8b7` for testing. This interface does not use it yet.
+- Deployed on Arc Testnet at `0x3db10882fabce63bb65c0b827e7297f28516e8b7`. On Testnet the app creates new payments with V2, with an optional arbiter. The interface covers proposing and accepting an arbiter, depositing, releasing, opening a dispute, the arbiter's percentage decision, each party's withdrawal, a replacement arbiter after 14 days, and the 50/50 fallback after 28 days. Payments made with the first contract still show up in My Payments.
 - It is **not deployed on Mainnet** and will not be before an independent security review.
 - Checks so far (internal, not an independent audit): two rounds of automated and manual review with no open findings, static analysis with no high-severity results, and 149 tests (unit, fuzz, reentrancy, failed-transfer and 8 stateful invariants). The whole project runs 236 tests with `forge test`.
+- Integration and interface checks: 40 tests against a local fork of Arc Testnet using the deployed V2 code and real USDC (`contracts/test-integration/PayFlowEscrowV2.integration.fork.ts`), 46 checks of the interface's action rules (`bun run test:logic`), and 1,560 comparisons between what the interface offers each person and what the deployed contract accepts, across 24 stages of 5 payment lifecycles (`contracts/test-integration/ui-consistency.fork.ts`).
 
 ## Features
 

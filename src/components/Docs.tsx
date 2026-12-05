@@ -1,9 +1,10 @@
 import { ExternalLink } from 'lucide-react'
 import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, USDC_ADDRESS } from '../contract'
 import { NETWORK } from '../network'
+import { V2_ENABLED } from '../contractV2'
 import { explorerAddress, explorerTx } from '../utils'
 import { REPO_URL } from '../links'
-import { IDEAS, LIMITS, RULES, STATES } from '../docsContent'
+import { ARBITER_FLOW, ARBITER_LIMIT, IDEAS, LIMITS, RULES, STATES } from '../docsContent'
 import CopyButton from './CopyButton'
 import ProtocolStats from './ProtocolStats'
 
@@ -126,7 +127,7 @@ export default function Docs() {
 
       <Section title="Limits and risks">
         <ul className="space-y-2">
-          {LIMITS.map((text) => (
+          {LIMITS.map((text, index) => (index === 0 && V2_ENABLED ? ARBITER_LIMIT : text)).map((text) => (
             <li
               key={text}
               className="rounded-2xl px-5 py-3 text-sm leading-relaxed"
@@ -171,11 +172,11 @@ export default function Docs() {
         {NETWORK.escrowV2 && (
           <div className="mt-3 rounded-2xl px-5 py-4 text-sm leading-relaxed" style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--muted)' }}>
             <div className="font-semibold" style={{ color: 'var(--ink)' }}>
-              Arbiter version (V2), for testing
+              Arbiter version (V2)
             </div>
             <p className="mt-1">
-              A second contract with optional dispute resolution is deployed on this network for testing. This
-              interface does not use it yet.
+              A second contract adds optional dispute resolution. New payments on this network use it. Payments made
+              with the first contract stay available in My Payments.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className="mono break-all text-xs">{NETWORK.escrowV2}</span>
@@ -185,6 +186,16 @@ export default function Docs() {
           </div>
         )}
       </Section>
+
+      {V2_ENABLED && (
+        <Section title="Disputes and the arbiter">
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+            {ARBITER_FLOW.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <Section title="Under consideration">
         <p className="mb-3 text-sm" style={{ color: 'var(--muted)' }}>

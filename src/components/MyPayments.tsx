@@ -1,26 +1,24 @@
 import { useState } from 'react'
-import { useAccount, useReadContract, useReadContracts } from 'wagmi'
-import { Loader2, ArrowUpRight, ArrowDownLeft, Inbox, Search } from 'lucide-react'
-import { PAYFLOW_ESCROW, TARGET_CHAIN_ID, PaymentStatus, type PaymentStruct } from '../contract'
-import { formatUsdc, formatAddress, formatDeadline, isDeadlinePassed } from '../utils'
+import { useAccount } from 'wagmi'
+import { Loader2, ArrowUpRight, ArrowDownLeft, Inbox, Search, Scale } from 'lucide-react'
+import { V2_ENABLED } from '../contractV2'
+import { useMyPayments, type ListedPayment, type Role } from '../hooks/useMyPayments'
+import { useNow } from '../hooks/useNow'
+import { availableActions } from '../paymentActions'
+import { PaymentStatus } from '../status'
+import { formatUsdc, formatAddress, formatDeadline } from '../utils'
 import StatusBadge from './StatusBadge'
 
-// Explicitly typed for useReadContracts (requires Abi not any[])
-const ESCROW_TYPED = {
-  address: PAYFLOW_ESCROW.address,
-  abi: PAYFLOW_ESCROW.abi,
-}
-
 interface MyPaymentsProps {
-  onViewPayment: (id: bigint) => void
+  onViewPayment: (id: bigint, version: 1 | 2) => void
 }
 
-type TabFilter = 'all' | 'pending' | 'active' | 'completed' | 'refunded'
-type DirectionTab = 'outgoing' | 'incoming'
+type TabFilter = 'all' | 'pending' | 'active' | 'completed' | 'refunded' | 'disputes'
 
-const DIRECTION_TABS: { key: DirectionTab; label: string; icon: React.ElementType }[] = [
-  { key: 'outgoing', label: 'Sent', icon: ArrowUpRight },
-  { key: 'incoming', label: 'Received', icon: ArrowDownLeft },
+const DIRECTION_TABS: { key: Role; label: string; icon: React.ElementType }[] = [
+  { key: 'payer', label: 'Sent', icon: ArrowUpRight },
+  { key: 'recipient', label: 'Received', icon: ArrowDownLeft },
+  { key: 'arbiter', label: 'As arbiter', icon: Scale },
 ]
 
 const STATUS_FILTERS: { key: TabFilter; label: string }[] = [
@@ -29,20 +27,22 @@ const STATUS_FILTERS: { key: TabFilter; label: string }[] = [
   { key: 'active', label: 'Funded' },
   { key: 'completed', label: 'Completed' },
   { key: 'refunded', label: 'Refunded' },
+  { key: 'disputes', label: 'Disputes' },
 ]
 
-function matchesFilter(p: PaymentStruct, filter: TabFilter): boolean {
+function matchesFilter(p: ListedPayment, filter: TabFilter): boolean {
   switch (filter) {
     case 'all': return true
     case 'pending': return p.status === PaymentStatus.Created
     case 'active': return p.status === PaymentStatus.Funded || p.status === PaymentStatus.Released
     case 'completed': return p.status === PaymentStatus.Claimed
     case 'refunded': return p.status === PaymentStatus.Refunded
+    case 'disputes': return p.status === PaymentStatus.Disputed || p.status === PaymentStatus.Resolved
   }
 }
 
 /** Match a payment against a search box: id, description, or either address. */
-function matchesQuery(p: PaymentStruct, query: string): boolean {
+function matchesQuery(p: ListedPayment, query: string): boolean {
   const q = query.trim().toLowerCase().replace(/^#/, '')
   if (!q) return true
   return (
@@ -53,42 +53,26 @@ function matchesQuery(p: PaymentStruct, query: string): boolean {
   )
 }
 
+/** Whether something is waiting for this wallet: a button it could press right now. */
+function needsAction(p: ListedPayment, address: string | undefined, now: number): boolean {
+  if (p.v2) {
+    return availableActions(p.v2, address, now).some(
+      (a) => a.enabled && a.id !== 'setArbiter' && a.id !== 'proposeReplacement' && a.id !== 'reclaim',
+    )
+  }
+  return (
+    (p.role === 'payer' && (p.status === PaymentStatus.Created || p.status === PaymentStatus.Funded)) ||
+    (p.role === 'recipient' && p.status === PaymentStatus.Released)
+  )
+}
+
 export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
   const { address, isConnected } = useAccount()
-  const [direction, setDirection] = useState<DirectionTab>('outgoing')
+  const now = useNow()
+  const [direction, setDirection] = useState<Role>('payer')
   const [filter, setFilter] = useState<TabFilter>('all')
   const [query, setQuery] = useState('')
-
-  const { data: payerIdsRaw, isLoading: payerLoading } = useReadContract({
-    ...PAYFLOW_ESCROW,
-    functionName: 'getPayerPayments',
-    args: address ? [address] : undefined,
-    chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!address },
-  })
-
-  const { data: recipientIdsRaw, isLoading: recipientLoading } = useReadContract({
-    ...PAYFLOW_ESCROW,
-    functionName: 'getRecipientPayments',
-    args: address ? [address] : undefined,
-    chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!address },
-  })
-
-  const payerIds = payerIdsRaw as readonly bigint[] | undefined
-  const recipientIds = recipientIdsRaw as readonly bigint[] | undefined
-  const activeIds = direction === 'outgoing' ? (payerIds ?? []) : (recipientIds ?? [])
-  const isLoading = direction === 'outgoing' ? payerLoading : recipientLoading
-
-  const { data: payments, isLoading: paymentsLoading } = useReadContracts({
-    contracts: [...activeIds].reverse().map((id) => ({
-      ...ESCROW_TYPED,
-      functionName: 'getPayment' as const,
-      args: [id] as const,
-      chainId: TARGET_CHAIN_ID,
-    })),
-    query: { enabled: activeIds.length > 0 },
-  })
+  const { items, isLoading } = useMyPayments(address)
 
   if (!isConnected) {
     return (
@@ -99,10 +83,9 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
     )
   }
 
-  const allPayments = (payments ?? []).flatMap((r) =>
-    r.status === 'success' ? [r.result as PaymentStruct] : []
-  )
-  const filtered = allPayments.filter((p) => matchesFilter(p, filter) && matchesQuery(p, query))
+  const tabs = DIRECTION_TABS.filter((t) => t.key !== 'arbiter' || V2_ENABLED)
+  const inDirection = items.filter((p) => p.role === direction)
+  const filtered = inDirection.filter((p) => matchesFilter(p, filter) && matchesQuery(p, query))
 
   return (
     <div className="space-y-6">
@@ -111,43 +94,40 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
           My Payments
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-          Track your sent and received payment agreements.
+          Track your sent and received payment agreements{V2_ENABLED ? ', and the disputes you are asked to decide' : ''}.
         </p>
       </div>
 
       {/* Direction tabs */}
-      <div className="flex gap-2">
-        {DIRECTION_TABS.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => { setDirection(key); setFilter('all') }}
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all"
-            style={
-              direction === key
-                ? {
-                    background: 'var(--surface-strong)',
-                    border: '1px solid var(--border-strong)',
-                    color: 'var(--ink)',
-                  }
-                : {
-                    background: 'transparent',
-                    border: '1px solid var(--border)',
-                    color: 'var(--muted)',
-                  }
-            }
-          >
-            <Icon className="size-4" />
-            {label}
-            {direction === key && (
+      <div className="flex flex-wrap gap-2">
+        {tabs.map(({ key, label, icon: Icon }) => {
+          const count = items.filter((p) => p.role === key).length
+          return (
+            <button
+              key={key}
+              onClick={() => { setDirection(key); setFilter('all') }}
+              className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all"
+              style={
+                direction === key
+                  ? { background: 'var(--surface-strong)', border: '1px solid var(--border-strong)', color: 'var(--ink)' }
+                  : { background: 'transparent', border: '1px solid var(--border)', color: 'var(--muted)' }
+              }
+            >
+              <Icon className="size-4" />
+              {label}
               <span
                 className="rounded-full px-1.5 py-0.5 text-xs font-semibold"
-                style={{ background: 'var(--accent)', color: '#0a1628' }}
+                style={
+                  direction === key
+                    ? { background: 'var(--accent)', color: '#0a1628' }
+                    : { background: 'var(--surface-strong)', color: 'var(--muted)' }
+                }
               >
-                {activeIds.length}
+                {count}
               </span>
-            )}
-          </button>
-        ))}
+            </button>
+          )
+        })}
       </div>
 
       {/* Search */}
@@ -168,7 +148,7 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
 
       {/* Status filter chips */}
       <div className="flex flex-wrap gap-2">
-        {STATUS_FILTERS.map(({ key, label }) => (
+        {STATUS_FILTERS.filter((f) => f.key !== 'disputes' || V2_ENABLED).map(({ key, label }) => (
           <button
             key={key}
             onClick={() => setFilter(key)}
@@ -189,7 +169,7 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
         className="overflow-hidden rounded-2xl"
         style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
       >
-        {isLoading || paymentsLoading ? (
+        {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-12" style={{ color: 'var(--muted)' }}>
             <Loader2 className="size-4 animate-spin" />
             <span className="text-sm">Loading...</span>
@@ -198,10 +178,12 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
           <div className="flex flex-col items-center gap-3 py-12">
             <Inbox className="size-8 opacity-20" style={{ color: 'var(--muted)' }} />
             <p className="text-sm" style={{ color: 'var(--subtle)' }}>
-              {activeIds.length === 0
-                ? direction === 'outgoing'
+              {inDirection.length === 0
+                ? direction === 'payer'
                   ? "You haven't created any payments yet."
-                  : "You haven't received any payments yet."
+                  : direction === 'recipient'
+                    ? "You haven't received any payments yet."
+                    : 'Nobody has named you as their arbiter yet. This tab covers the newest payments.'
                 : query.trim()
                   ? 'No payments match your search.'
                   : 'No payments match this filter.'}
@@ -210,36 +192,43 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
         ) : (
           <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
             {filtered.map((p) => {
-              const expired = isDeadlinePassed(p.deadline)
-              const needsAction =
-                (direction === 'outgoing' &&
-                  (p.status === PaymentStatus.Created || p.status === PaymentStatus.Funded)) ||
-                (direction === 'incoming' && p.status === PaymentStatus.Released)
-
+              const attention = needsAction(p, address, now)
+              const expired = now * 1000 > Number(p.deadline) * 1000
               return (
                 <button
-                  key={Number(p.id)}
-                  onClick={() => onViewPayment(p.id)}
+                  key={`${p.version}-${Number(p.id)}`}
+                  onClick={() => onViewPayment(p.id, p.version)}
                   className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-white/[0.03]"
                 >
                   <div className="flex items-center gap-3">
                     <div
                       className="flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold"
                       style={{
-                        background: needsAction ? 'rgba(172,198,233,0.12)' : 'var(--surface-strong)',
-                        color: needsAction ? 'var(--accent)' : 'var(--subtle)',
-                        border: needsAction ? '1px solid rgba(172,198,233,0.25)' : '1px solid transparent',
+                        background: attention ? 'rgba(172,198,233,0.12)' : 'var(--surface-strong)',
+                        color: attention ? 'var(--accent)' : 'var(--subtle)',
+                        border: attention ? '1px solid rgba(172,198,233,0.25)' : '1px solid transparent',
                       }}
                     >
                       #{Number(p.id)}
                     </div>
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium" style={{ color: 'var(--ink)' }}>
-                        {p.description || '(No description)'}
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium" style={{ color: 'var(--ink)' }}>
+                          {p.description || '(No description)'}
+                        </span>
+                        {V2_ENABLED && (
+                          <span
+                            className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                            style={{ background: 'var(--surface-strong)', color: 'var(--subtle)' }}
+                            title={p.version === 2 ? 'Arbiter contract' : 'First contract (no arbiter)'}
+                          >
+                            V{p.version}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
                         <span>
-                          {direction === 'outgoing'
+                          {p.role === 'payer'
                             ? `To: ${formatAddress(p.recipient)}`
                             : `From: ${formatAddress(p.payer)}`}
                         </span>
@@ -252,18 +241,12 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
                     </div>
                   </div>
                   <div className="ml-4 flex shrink-0 items-center gap-3">
-                    <div className="text-right">
-                      <div className="tabular-nums text-sm font-semibold" style={{ color: 'var(--ink-2)' }}>
-                        {formatUsdc(p.amount)} USDC
-                      </div>
+                    <div className="tabular-nums text-sm font-semibold" style={{ color: 'var(--ink-2)' }}>
+                      {formatUsdc(p.amount)} USDC
                     </div>
                     <StatusBadge status={p.status} size="sm" />
-                    {needsAction && (
-                      <div
-                        className="size-2 rounded-full"
-                        style={{ background: 'var(--accent)' }}
-                        title="Action needed"
-                      />
+                    {attention && (
+                      <div className="size-2 rounded-full" style={{ background: 'var(--accent)' }} title="Action needed" />
                     )}
                   </div>
                 </button>

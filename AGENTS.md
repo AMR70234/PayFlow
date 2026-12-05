@@ -62,4 +62,11 @@ bun run dev
 - Testnet only, not used by the interface yet: PayFlowEscrowV2 (optional arbiter) `0x3db10882fabce63bb65c0b827e7297f28516e8b7`, deploy tx `0xa51352527894b4bcea49fff4912c72fc96205bd2ed58fb8892ffb74eb428abfd`.
 - Older Testnet contract `0x100b29f17ee15e685c006d3cd067737d99060a22` (first version) is no longer used.
 - The network is chosen in `src/network.ts` (saved choice or `?network=`), and switching reloads the page.
-- V2 must not go to Mainnet before an independent security review. Next work: the V2 interface (arbiter proposal and acceptance, dispute, decision, withdrawals, replacement, fallback).
+- V2 must not go to Mainnet before an independent security review. The V2 interface is built and runs on Testnet.
+
+
+## V2 (arbiter) on Arc Testnet
+- PayFlowEscrowV2: 0x3db10882fabce63bb65c0b827e7297f28516e8b7 (deployment details are in contracts/contract-metadata/PayFlowEscrowV2.json)
+- Hardened first contract on Testnet: 0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494
+- The app creates new payments with V2 on Testnet; Mainnet still uses the first contract only (V2 waits for an independent review).
+- Tests: forge test (236), bun run test:logic (46 checks), contracts/test-integration/*.fork.ts (run from the project root with bun, needs the fork test environment).
