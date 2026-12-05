@@ -218,6 +218,8 @@ bun run check
 | `docs/SUBMISSION_CHECKLIST.md` | Grant requirements checklist — done vs. needs your action |
 | `docs/SECURITY_CONCERNS.md` | Known risks, invariant definitions, remaining concerns |
 | `docs/mainnet-readiness-review.md` | Full security and config review from Oct 17 2026 |
+| `docs/AUDIT_HANDOFF.md` | Package for an independent reviewer of the arbiter contract: scope, build, behaviour, claims to attack, known limits |
+| `contracts/PayFlowEscrowV2-design.md` | Approved design of the arbiter contract |
 
 ---
 

@@ -112,7 +112,7 @@ sequenceDiagram
     participant A as Arbiter
     participant C as Contract
     P->>C: createPayment(recipient, amount, note, deadline, arbiter)
-    R->>C: acceptArbiter(id)
+    R->>C: acceptArbiter(id, expectedArbiter)
     P->>C: fundPayment(id)
     R->>C: openDispute(id)
     A->>C: resolve(id, recipientBps)
