@@ -1,5 +1,6 @@
 import { ConnectKitButton } from 'connectkit'
-import { useAccount } from 'wagmi'
+import { useAccount, useSwitchChain } from 'wagmi'
+import { toast } from 'sonner'
 import { ArrowLeft } from 'lucide-react'
 import PayFlowLogo from './PayFlowLogo'
 import { explorerAddress, formatAddress } from '../utils'
@@ -18,6 +19,22 @@ interface LayoutProps {
 export default function Layout({ children, title, onBack }: LayoutProps) {
   const { address, chainId, isConnected } = useAccount()
   const wrongChain = isConnected && chainId !== TARGET_CHAIN_ID
+  const { switchChain, isPending: switching } = useSwitchChain()
+
+  /** Ask the wallet to move to the network this page uses. The wallet adds the network first if it does not know it. */
+  function switchWallet() {
+    switchChain(
+      { chainId: TARGET_CHAIN_ID },
+      {
+        onError: (error) => {
+          const text = error.message.toLowerCase().includes('rejected')
+            ? 'You cancelled the network switch.'
+            : `Could not switch the network. Open your wallet and choose ${NETWORK.label} yourself.`
+          toast.error(text)
+        },
+      },
+    )
+  }
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -70,12 +87,15 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
           <div className="flex items-center gap-2">
             <NetworkSwitch />
             {wrongChain && (
-              <div
-                className="rounded-full px-3 py-1 text-xs font-medium"
+              <button
+                onClick={switchWallet}
+                disabled={switching}
+                className="rounded-full px-3 py-1 text-xs font-medium disabled:opacity-60"
                 style={{ background: 'rgba(232,105,122,0.15)', color: 'var(--danger)' }}
+                title={`Switch your wallet to ${NETWORK.label}`}
               >
                 Wrong network
-              </div>
+              </button>
             )}
             {isConnected && address && (
               <div
@@ -124,7 +144,15 @@ export default function Layout({ children, title, onBack }: LayoutProps) {
             color: 'var(--danger)',
           }}
         >
-          Switch your wallet to {NETWORK.label} to use PayFlow
+          <span>Your wallet is on a different network. PayFlow is showing {NETWORK.label}.</span>
+          <button
+            onClick={switchWallet}
+            disabled={switching}
+            className="ml-3 rounded-lg px-3 py-1 text-xs font-semibold disabled:opacity-60"
+            style={{ background: 'var(--danger)', color: '#fff' }}
+          >
+            {switching ? 'Check your wallet...' : `Switch wallet to ${NETWORK.label}`}
+          </button>
         </div>
       )}
 
