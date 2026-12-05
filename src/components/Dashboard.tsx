@@ -4,6 +4,8 @@ import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign,
 import { USDC_ADDRESS, TARGET_CHAIN_ID } from '../contract'
 import { PaymentStatus } from '../status'
 import { useMyPayments, MAX_PER_CONTRACT } from '../hooks/useMyPayments'
+import { useNow } from '../hooks/useNow'
+import { attentionReason } from '../attention'
 import { NETWORK } from '../network'
 import { formatUsdc, formatAddress, formatDeadline, isDeadlinePassed } from '../utils'
 import StatusBadge from './StatusBadge'
@@ -67,7 +69,11 @@ export default function Dashboard({
   // Every payment the wallet takes part in, from both contracts, newest first
   const { items, isLoading: myPaymentsLoading, truncated } = useMyPayments(address)
   const myPayments = items.filter((p) => p.role !== 'arbiter')
-  const toDecide = items.filter((p) => p.role === 'arbiter' && p.status === PaymentStatus.Disputed)
+  const now = useNow()
+  const attention = items
+    .map((p) => ({ p, reason: attentionReason(p, address, now) }))
+    .filter((x): x is { p: (typeof items)[number]; reason: string } => x.reason !== undefined)
+    .slice(0, 6)
   const recentPayments = isConnected ? myPayments.slice(0, 5) : []
 
   // Real per-status numbers, computed from the payments themselves
@@ -150,27 +156,32 @@ export default function Dashboard({
         </p>
       )}
 
-      {toDecide.length > 0 && (
+      {attention.length > 0 && (
         <div
           className="rounded-2xl p-4"
           style={{ background: 'rgba(242,178,92,0.08)', border: '1px solid rgba(242,178,92,0.25)' }}
         >
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
             <Scale className="size-4" style={{ color: '#f2b25c' }} />
-            Waiting for your decision ({toDecide.length})
+            Needs your attention ({attention.length})
           </div>
           <div className="space-y-2">
-            {toDecide.map((p) => (
+            {attention.map(({ p, reason }) => (
               <button
                 key={`${p.version}-${Number(p.id)}`}
                 onClick={() => onViewPayment(p.id, p.version)}
                 className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm hover:bg-white/[0.04]"
                 style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
               >
-                <span style={{ color: 'var(--ink-2)' }}>
-                  #{Number(p.id)} {p.description || '(No description)'}
+                <span className="min-w-0">
+                  <span className="block truncate" style={{ color: 'var(--ink-2)' }}>
+                    #{Number(p.id)} {p.description || '(No description)'}
+                  </span>
+                  <span className="block text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                    {reason}
+                  </span>
                 </span>
-                <span className="tabular-nums font-semibold" style={{ color: 'var(--ink)' }}>
+                <span className="ml-3 shrink-0 tabular-nums font-semibold" style={{ color: 'var(--ink)' }}>
                   {formatUsdc(p.amount)} USDC
                 </span>
               </button>

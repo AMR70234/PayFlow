@@ -65,6 +65,7 @@ Other evidence in the repository:
 
 - `contracts/test-integration/PayFlowEscrowV2.integration.fork.ts`: 40 tests against a local fork of Arc Testnet that uses the deployed V2 code and the real USDC contract. It moves time to exercise the 14, 28 and 30-day paths. It needs a fork test environment, so it is for reproduction rather than for you to run.
 - `contracts/test-integration/ui-consistency.fork.ts`: 1,560 comparisons between what our interface offers each person and what the contract accepts, across 24 stages of five payment lifecycles. No differences.
+- `contracts/test-integration/extended-scenarios.fork.ts`: 258 checks on the same kind of fork. They cover a full cycle without an arbiter, 30 percentage splits (odd amounts, 0%, 100%, and the rounding edge), the arbiter replaced twice with the clocks restarting, a late arbiter decision against the 50/50 fallback, and real USDC blocklist cases: a blocked recipient cannot withdraw while the payer still can, a blocked recipient of a released payment lets the payer reclaim after 30 days, and a blocked escrow address makes every transfer fail without changing any state and everything works again once the block is lifted. It ends by checking that the escrow's balance equals what it owes. No problems found.
 
 ## 4. How the contract is meant to behave
 
@@ -128,7 +129,7 @@ Constants: `RECLAIM_WINDOW` 30 days, `DECISION_PERIOD` 14 days, `FALLBACK_PERIOD
   Round two found nothing new.
 - **Static analysis (Slither).** No high-severity results. One medium result, divide-before-multiply in `resolve`, which we consider a false positive because of the identity in section 5 (a fuzz test compares it with `Math.mulDiv`). Low and informational results concern `block.timestamp` comparisons (day-scale) and OpenZeppelin internals.
 - **Foundry tests.** 236 pass (section 3). All V2 outgoing transfers are covered for re-entrancy and for failed transfers. Failed transfers leave status and shares unchanged.
-- **Fork tests.** 40 integration tests and 1,560 interface-versus-contract comparisons (section 3).
+- **Fork tests.** 40 integration tests, 1,560 interface-versus-contract comparisons, and 258 extended end-to-end checks including real USDC blocklist cases (section 3). The blocklist checks confirm limitations 4 and 5 in section 7 behave as described: one party's block does not stop the other, and a blocked escrow address stops all payouts safely.
 - **Live Testnet.** One complete dispute flow was run through the interface: create with an arbiter, acceptance, deposit, dispute, the arbiter's decision, and both parties' withdrawals. The payment ended Resolved with nothing left to withdraw.
 
 ## 7. Known limitations and trade-offs

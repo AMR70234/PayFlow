@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useAccount } from 'wagmi'
 import { Loader2, ArrowUpRight, ArrowDownLeft, Inbox, Search, Scale } from 'lucide-react'
 import { V2_ENABLED } from '../contractV2'
+import { attentionReason } from '../attention'
 import { useMyPayments, type ListedPayment, type Role } from '../hooks/useMyPayments'
 import { useNow } from '../hooks/useNow'
-import { availableActions } from '../paymentActions'
 import { PaymentStatus } from '../status'
 import { formatUsdc, formatAddress, formatDeadline } from '../utils'
 import StatusBadge from './StatusBadge'
@@ -50,19 +50,6 @@ function matchesQuery(p: ListedPayment, query: string): boolean {
     p.description.toLowerCase().includes(q) ||
     p.payer.toLowerCase().includes(q) ||
     p.recipient.toLowerCase().includes(q)
-  )
-}
-
-/** Whether something is waiting for this wallet: a button it could press right now. */
-function needsAction(p: ListedPayment, address: string | undefined, now: number): boolean {
-  if (p.v2) {
-    return availableActions(p.v2, address, now).some(
-      (a) => a.enabled && a.id !== 'setArbiter' && a.id !== 'proposeReplacement' && a.id !== 'reclaim',
-    )
-  }
-  return (
-    (p.role === 'payer' && (p.status === PaymentStatus.Created || p.status === PaymentStatus.Funded)) ||
-    (p.role === 'recipient' && p.status === PaymentStatus.Released)
   )
 }
 
@@ -192,7 +179,7 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
         ) : (
           <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
             {filtered.map((p) => {
-              const attention = needsAction(p, address, now)
+              const attention = attentionReason(p, address, now)
               const expired = now * 1000 > Number(p.deadline) * 1000
               return (
                 <button
@@ -246,7 +233,15 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
                     </div>
                     <StatusBadge status={p.status} size="sm" />
                     {attention && (
-                      <div className="size-2 rounded-full" style={{ background: 'var(--accent)' }} title="Action needed" />
+                      <>
+                        <span
+                          className="hidden rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline"
+                          style={{ background: 'rgba(172,198,233,0.12)', color: 'var(--accent)' }}
+                        >
+                          {attention}
+                        </span>
+                        <span className="size-2 rounded-full sm:hidden" style={{ background: 'var(--accent)' }} title={attention} />
+                      </>
                     )}
                   </div>
                 </button>

@@ -4,6 +4,7 @@ import { PAYFLOW_ESCROW_V2 } from '../contractV2'
 import { TARGET_CHAIN_ID } from '../contract'
 import { NETWORK, networkQuery } from '../network'
 import { useNow } from '../hooks/useNow'
+import { nextStep } from '../nextStep'
 import { useShareBase } from '../lib/useShareBase'
 import {
   decisionDeadline,
@@ -128,6 +129,7 @@ function Loaded({
   const shareLink = shareBase
     ? `${shareBase}/${networkQuery()}#/payment/v2/${paymentId.toString()}`
     : undefined
+  const step = nextStep(payment, isConnected ? address : undefined, now, (t) => new Date(t * 1000).toLocaleString())
   const roleLabel = roles.payer ? 'the payer' : roles.recipient ? 'the recipient' : roles.arbiter ? 'the arbiter' : ''
 
   return (
@@ -170,6 +172,20 @@ function Loaded({
         <div className="mt-5">
           <ProgressSteps status={payment.status} />
         </div>
+      </div>
+
+      {/* What happens next */}
+      <div
+        className="rounded-2xl px-5 py-4"
+        style={{ background: 'rgba(172,198,233,0.06)', border: '1px solid rgba(172,198,233,0.2)' }}
+        aria-live="polite"
+      >
+        <div className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+          {step.title}
+        </div>
+        <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+          {step.text}
+        </p>
       </div>
 
       {/* Details */}
