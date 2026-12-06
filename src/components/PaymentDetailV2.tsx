@@ -2,7 +2,7 @@ import { useAccount, useReadContract, useSwitchChain } from 'wagmi'
 import { ArrowLeft, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { PAYFLOW_ESCROW_V2 } from '../contractV2'
 import { TARGET_CHAIN_ID } from '../contract'
-import { NETWORK, networkQuery } from '../network'
+import { NETWORK, networkQuery, networkWithArbiter, switchNetwork } from '../network'
 import { useNow } from '../hooks/useNow'
 import { nextStep } from '../nextStep'
 import { useShareBase } from '../lib/useShareBase'
@@ -16,7 +16,9 @@ import {
 } from '../paymentActions'
 import { PaymentStatus } from '../status'
 import { explorerAddress, formatAddress, formatDeadline, formatUsdc } from '../utils'
+import AddressName from './AddressName'
 import CopyButton from './CopyButton'
+import RemindersButton from './RemindersButton'
 import ProgressSteps from './ProgressSteps'
 import StatusBadge from './StatusBadge'
 import V2Actions from './v2/V2Actions'
@@ -28,15 +30,28 @@ interface Props {
 
 /** The page for one payment on the arbiter contract. */
 export default function PaymentDetailV2({ paymentId, onBack }: Props) {
+  const other = networkWithArbiter()
   if (!PAYFLOW_ESCROW_V2) {
     return (
       <div className="mx-auto max-w-xl space-y-4 py-12 text-center">
         <p style={{ color: 'var(--muted)' }}>
-          The arbiter contract is not available on {NETWORK.label}. Switch to a network that has it.
+          This payment uses the arbiter contract, which is not on {NETWORK.label}.
+          {other ? ` It is on ${other.label}.` : ''}
         </p>
-        <button onClick={onBack} className="text-sm underline" style={{ color: 'var(--accent)' }}>
-          Back
-        </button>
+        {other && (
+          <button
+            onClick={() => switchNetwork(other.key)}
+            className="rounded-xl px-5 py-2.5 text-sm font-semibold"
+            style={{ background: 'var(--accent)', color: '#0a1628' }}
+          >
+            Open on {other.label}
+          </button>
+        )}
+        <div>
+          <button onClick={onBack} className="text-sm underline" style={{ color: 'var(--accent)' }}>
+            Back
+          </button>
+        </div>
       </div>
     )
   }
@@ -70,6 +85,7 @@ function Party({ address, viewer }: { address: string; viewer?: string }) {
         {formatAddress(address)} <ExternalLink className="size-3 opacity-50" />
       </a>
       <CopyButton value={address} label="address" />
+      <AddressName address={address} />
       {you && (
         <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: 'rgba(172,198,233,0.15)', color: 'var(--accent)' }}>
           You
@@ -267,6 +283,22 @@ function Loaded({
           <span style={{ color: 'var(--muted)' }}>Share this payment&apos;s status. Anyone with the link can view it.</span>
           <CopyButton value={shareLink} label="payment link" />
         </div>
+      )}
+      {shareLink && (roles.payer || roles.recipient || roles.arbiter) && (
+        <RemindersButton
+          url={shareLink}
+          input={{
+            version: 2,
+            id: paymentId,
+            status: payment.status,
+            role: roles.payer ? 'payer' : roles.recipient ? 'recipient' : 'arbiter',
+            amount: payment.amount,
+            description: payment.description,
+            deadline: payment.deadline,
+            releasedAt: payment.releasedAt,
+            arbiterSince: payment.arbiterSince,
+          }}
+        />
       )}
     </div>
   )

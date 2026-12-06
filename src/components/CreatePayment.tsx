@@ -15,6 +15,7 @@ import { sameAddress, ZERO_ADDRESS } from '../paymentActions'
 import { explorerTx, parseOnchainError } from '../utils'
 import { clampNote, type PaymentRequest } from '../paymentRequest'
 import TxButton from './TxButton'
+import { useAddressBook } from '../hooks/useAddressBook'
 import ConfirmPaymentDialog from './ConfirmPaymentDialog'
 
 interface CreatePaymentProps {
@@ -67,6 +68,7 @@ const MIN_DATE = localDateString(new Date())
 
 export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps) {
   const { address, isConnected, chainId } = useAccount()
+  const { labels, nameOf } = useAddressBook()
   const { switchChain } = useSwitchChain()
 
   const [recipient, setRecipient] = useState(prefill?.recipient ?? '')
@@ -216,8 +218,16 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
           >
             <User className="size-3.5" /> Recipient Address
           </label>
+          <datalist id="payflow-contacts">
+            {Object.entries(labels).map(([saved, name]) => (
+              <option key={saved} value={saved}>
+                {name}
+              </option>
+            ))}
+          </datalist>
           <input
             value={recipient}
+            list="payflow-contacts"
             onChange={(e) => setRecipient(e.target.value)}
             placeholder="0x..."
             className="mono w-full rounded-xl px-4 py-3 text-sm outline-none transition-colors placeholder:opacity-30"
@@ -230,6 +240,11 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
           {recipient && !isAddress(recipient) && (
             <p className="mt-1 text-xs" style={{ color: 'var(--danger)' }}>
               Enter a valid Ethereum address.
+            </p>
+          )}
+          {isAddress(recipient) && nameOf(recipient) && (
+            <p className="mt-1 text-xs" style={{ color: 'var(--success)' }}>
+              Saved as {nameOf(recipient)}
             </p>
           )}
           {recipient &&
@@ -392,6 +407,7 @@ export default function CreatePayment({ onSuccess, prefill }: CreatePaymentProps
             </label>
             <input
               value={arbiter}
+              list="payflow-contacts"
               onChange={(e) => setArbiter(e.target.value.trim())}
               placeholder="0x... or leave empty"
               aria-label="Arbiter address"

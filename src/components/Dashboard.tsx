@@ -5,6 +5,7 @@ import { USDC_ADDRESS, TARGET_CHAIN_ID } from '../contract'
 import { PaymentStatus } from '../status'
 import { useMyPayments, MAX_PER_CONTRACT } from '../hooks/useMyPayments'
 import { useNow } from '../hooks/useNow'
+import { useAddressBook } from '../hooks/useAddressBook'
 import { attentionReason } from '../attention'
 import { NETWORK } from '../network'
 import { formatUsdc, formatAddress, formatDeadline, isDeadlinePassed } from '../utils'
@@ -70,6 +71,7 @@ export default function Dashboard({
   const { items, isLoading: myPaymentsLoading, truncated } = useMyPayments(address)
   const myPayments = items.filter((p) => p.role !== 'arbiter')
   const now = useNow()
+  const { display } = useAddressBook()
   const attention = items
     .map((p) => ({ p, reason: attentionReason(p, address, now) }))
     .filter((x): x is { p: (typeof items)[number]; reason: string } => x.reason !== undefined)
@@ -79,6 +81,10 @@ export default function Dashboard({
   // Real per-status numbers, computed from the payments themselves
   const countOf = (...statuses: PaymentStatus[]) =>
     myPayments.filter((p) => statuses.includes(p.status)).length
+  // A payment whose deadline passed before the deposit can never be funded, so it is not "awaiting" anything
+  const awaitingDeposit = myPayments.filter(
+    (p) => p.status === PaymentStatus.Created && !isDeadlinePassed(p.deadline),
+  ).length
   const heldInEscrow = myPayments
     .filter((p) => [PaymentStatus.Funded, PaymentStatus.Released, PaymentStatus.Disputed].includes(p.status))
     .reduce((sum, p) => sum + p.amount, 0n)
@@ -133,7 +139,7 @@ export default function Dashboard({
         />
         <StatCard
           label="Awaiting Deposit"
-          value={statValue(countOf(PaymentStatus.Created))}
+          value={statValue(awaitingDeposit)}
           icon={Clock}
           accent="#f59e0b"
         />
@@ -276,7 +282,7 @@ export default function Dashboard({
                           {p.description || '(No description)'}
                         </div>
                         <div className="mt-0.5 text-xs" style={{ color: 'var(--subtle)' }}>
-                          {formatAddress(p.payer)} → {formatAddress(p.recipient)}
+                          {display(p.payer)} → {display(p.recipient)}
                           {expired && p.status === PaymentStatus.Funded && (
                             <span className="ml-2" style={{ color: 'var(--danger)' }}>
                               Expired

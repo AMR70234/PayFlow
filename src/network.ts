@@ -75,15 +75,30 @@ function resolveNetwork(): NetworkKey {
 export const NETWORK_KEY: NetworkKey = resolveNetwork()
 export const NETWORK: NetworkInfo = NETWORKS[NETWORK_KEY]
 
-/** Save the choice and reload, keeping the current page (the hash) but dropping any ?network= parameter. */
+/** The address bar of a Testnet page carries ?network=testnet, so copying it opens the same network elsewhere. */
+function urlFor(key: NetworkKey): string {
+  const query = key === 'testnet' ? '?network=testnet' : ''
+  return `${window.location.pathname}${query}${window.location.hash}`
+}
+
+if (window.location.search !== (NETWORK_KEY === 'testnet' ? '?network=testnet' : '') && !window.location.search.includes('to=')) {
+  window.history.replaceState(null, '', urlFor(NETWORK_KEY))
+}
+
+/** Save the choice and reload, keeping the current page (the hash). */
 export function switchNetwork(next: NetworkKey) {
   if (next === NETWORK_KEY) return
   save(next)
-  window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`)
+  window.history.replaceState(null, '', urlFor(next))
   window.location.reload()
 }
 
-/** Query string that makes a shared link open on the same network the sender is using. */
+/** Query string that makes a shared link open on the network the sender is using, whichever it is. */
 export function networkQuery(): string {
-  return NETWORK_KEY === 'testnet' ? '?network=testnet' : ''
+  return `?network=${NETWORK_KEY}`
+}
+
+/** Another network that has the arbiter contract, if this one does not. */
+export function networkWithArbiter(): NetworkInfo | undefined {
+  return Object.values(NETWORKS).find((n) => n.key !== NETWORK_KEY && n.escrowV2 !== undefined)
 }

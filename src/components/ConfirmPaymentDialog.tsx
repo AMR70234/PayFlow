@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import TxButton from './TxButton'
+import { useAddressBook } from '../hooks/useAddressBook'
 
 /** Amounts at or above this show an extra warning (USDC). */
 const LARGE_AMOUNT = 100
@@ -28,6 +29,22 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
         {children}
       </div>
     </div>
+  )
+}
+
+/** Shows the name you saved for an address, above the full address. */
+function Named({ address }: { address: string }) {
+  const { nameOf } = useAddressBook()
+  const name = nameOf(address)
+  return (
+    <span className="flex flex-col items-end gap-0.5">
+      {name && (
+        <span className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>
+          {name}
+        </span>
+      )}
+      <span className="mono break-all text-xs">{address}</span>
+    </span>
   )
 }
 
@@ -82,7 +99,7 @@ export default function ConfirmPaymentDialog({
           style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderColor: 'var(--border)' }}
         >
           <Row label="Recipient (full address)">
-            <span className="mono text-xs">{recipient}</span>
+            <Named address={recipient} />
           </Row>
           <Row label="Amount">
             <span className="display text-xl font-bold tabular-nums">{amount} USDC</span>
@@ -92,7 +109,7 @@ export default function ConfirmPaymentDialog({
           <Row label="Arbiter">
             {arbiter ? (
               <>
-                <span className="mono text-xs">{arbiter}</span>
+                <Named address={arbiter} />
                 <p className="mt-1 text-xs" style={{ color: 'var(--subtle)' }}>
                   The recipient must accept this arbiter before you can deposit. They can split the money if there
                   is a dispute.

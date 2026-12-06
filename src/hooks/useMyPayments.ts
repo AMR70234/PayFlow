@@ -4,6 +4,9 @@ import { PAYFLOW_ESCROW_V2 } from '../contractV2'
 import { sameAddress, type PaymentV2 } from '../paymentActions'
 import type { PaymentStatus } from '../status'
 
+/** How often the lists check the chain again, so a page left open does not show an old state. */
+const REFRESH_MS = 20_000
+
 /** How many of the newest payments are read from each contract. */
 export const MAX_PER_CONTRACT = 100
 
@@ -66,14 +69,14 @@ export function useMyPayments(address: string | undefined) {
     functionName: 'getPayerPayments',
     args: me ? [me] : undefined,
     chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!me },
+    query: { enabled: !!me, refetchInterval: REFRESH_MS },
   })
   const v1Recipient = useReadContract({
     ...PAYFLOW_ESCROW,
     functionName: 'getRecipientPayments',
     args: me ? [me] : undefined,
     chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!me },
+    query: { enabled: !!me, refetchInterval: REFRESH_MS },
   })
   const v1All = uniqueIds(v1Payer.data as readonly bigint[] | undefined, v1Recipient.data as readonly bigint[] | undefined)
   const v1Ids = newest(v1All)
@@ -85,7 +88,7 @@ export function useMyPayments(address: string | undefined) {
       args: [id] as const,
       chainId: TARGET_CHAIN_ID,
     })),
-    query: { enabled: v1Ids.length > 0 },
+    query: { enabled: v1Ids.length > 0, refetchInterval: REFRESH_MS },
   })
 
   // ── Arbiter contract (same shape, may not exist on this network) ──
@@ -95,20 +98,20 @@ export function useMyPayments(address: string | undefined) {
     functionName: 'getPayerPayments',
     args: me ? [me] : undefined,
     chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!me && !!v2 },
+    query: { enabled: !!me && !!v2, refetchInterval: REFRESH_MS },
   })
   const v2Recipient = useReadContract({
     ...v2Contract,
     functionName: 'getRecipientPayments',
     args: me ? [me] : undefined,
     chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!me && !!v2 },
+    query: { enabled: !!me && !!v2, refetchInterval: REFRESH_MS },
   })
   const v2Count = useReadContract({
     ...v2Contract,
     functionName: 'paymentCount',
     chainId: TARGET_CHAIN_ID,
-    query: { enabled: !!me && !!v2 },
+    query: { enabled: !!me && !!v2, refetchInterval: REFRESH_MS },
   })
   const v2All = uniqueIds(v2Payer.data as readonly bigint[] | undefined, v2Recipient.data as readonly bigint[] | undefined)
   // Own payments (newest 100) plus the newest 100 payments overall, to find those where the wallet is only the arbiter
@@ -121,7 +124,7 @@ export function useMyPayments(address: string | undefined) {
       args: [id] as const,
       chainId: TARGET_CHAIN_ID,
     })),
-    query: { enabled: !!me && !!v2 && v2Ids.length > 0 },
+    query: { enabled: !!me && !!v2 && v2Ids.length > 0, refetchInterval: REFRESH_MS },
   })
 
   const items: ListedPayment[] = []

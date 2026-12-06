@@ -87,7 +87,7 @@ check(
 )
 check('arbiter has no action before funding', summary(availableActions(payment({ arbiter: ARBITER }), ARBITER, NOW)), '')
 check('funding at the deadline second is allowed', summary(availableActions(payment({ deadline: BigInt(NOW) }), PAYER, NOW)), 'setArbiter,fund')
-check('funding one second late is not', summary(availableActions(payment({ deadline: BigInt(NOW - 1) }), PAYER, NOW)), 'setArbiter,fund!')
+check('funding one second late is not', summary(availableActions(payment({ deadline: BigInt(NOW - 1) }), PAYER, NOW)), 'fund!')
 
 // ── Funded ─────────────────────────────────────────────────────────────────
 const funded = (over: Partial<PaymentV2> = {}) => payment({ status: PaymentStatus.Funded, ...over })
@@ -228,6 +228,20 @@ const step = (p: PaymentV2, who: string | undefined, now = NOW) => nextStep(p, w
   const wait = payment({ arbiter: ARBITER })
   assert.equal(attentionReason({ role: 'recipient', status: wait.status, v2: wait }, RECIPIENT, NOW), 'Review the arbiter')
   passed += 10
+}
+
+
+// A payment that expired before the deposit can never be funded: nothing is offered for it
+{
+  const expired = payment({ arbiter: ARBITER, deadline: BigInt(NOW - 10) })
+  assert.deepEqual(availableActions(expired, RECIPIENT, NOW).map((a) => a.id), [])
+  assert.deepEqual(availableActions(expired, PAYER, NOW).map((a) => a.id), ['fund'])
+  assert.equal(availableActions(expired, PAYER, NOW)[0].enabled, false)
+  assert.equal(attentionReason({ role: 'recipient', status: expired.status, v2: expired }, RECIPIENT, NOW), undefined)
+  assert.equal(attentionReason({ role: 'payer', status: expired.status, v2: expired }, PAYER, NOW), undefined)
+  assert.equal(attentionReason({ role: 'payer', status: PaymentStatus.Created, deadline: BigInt(NOW - 10) }, PAYER, NOW), undefined)
+  assert.equal(attentionReason({ role: 'payer', status: PaymentStatus.Created, deadline: BigInt(NOW + 10) }, PAYER, NOW), 'Deposit USDC')
+  passed += 7
 }
 
 console.log(`${passed} checks passed`)

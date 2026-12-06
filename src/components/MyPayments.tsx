@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { useAccount } from 'wagmi'
-import { Loader2, ArrowUpRight, ArrowDownLeft, Inbox, Search, Scale } from 'lucide-react'
+import { Loader2, ArrowUpRight, ArrowDownLeft, Download, Inbox, Search, Scale } from 'lucide-react'
 import { V2_ENABLED } from '../contractV2'
 import { attentionReason } from '../attention'
 import { useMyPayments, type ListedPayment, type Role } from '../hooks/useMyPayments'
 import { useNow } from '../hooks/useNow'
+import { useAddressBook } from '../hooks/useAddressBook'
+import { buildCsv, type ExportRow } from '../lib/exportCsv'
+import { downloadFile } from '../lib/download'
+import { NETWORK_KEY } from '../network'
 import { PaymentStatus } from '../status'
-import { formatUsdc, formatAddress, formatDeadline } from '../utils'
+import { formatUsdc, formatDeadline } from '../utils'
 import StatusBadge from './StatusBadge'
 
 interface MyPaymentsProps {
@@ -42,14 +46,16 @@ function matchesFilter(p: ListedPayment, filter: TabFilter): boolean {
 }
 
 /** Match a payment against a search box: id, description, or either address. */
-function matchesQuery(p: ListedPayment, query: string): boolean {
+function matchesQuery(p: ListedPayment, query: string, nameOf: (address: string) => string | undefined): boolean {
   const q = query.trim().toLowerCase().replace(/^#/, '')
   if (!q) return true
   return (
     String(Number(p.id)) === q ||
     p.description.toLowerCase().includes(q) ||
     p.payer.toLowerCase().includes(q) ||
-    p.recipient.toLowerCase().includes(q)
+    p.recipient.toLowerCase().includes(q) ||
+    (nameOf(p.payer) ?? '').toLowerCase().includes(q) ||
+    (nameOf(p.recipient) ?? '').toLowerCase().includes(q)
   )
 }
 
@@ -60,6 +66,7 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
   const [filter, setFilter] = useState<TabFilter>('all')
   const [query, setQuery] = useState('')
   const { items, isLoading } = useMyPayments(address)
+  const { nameOf, display } = useAddressBook()
 
   if (!isConnected) {
     return (
@@ -70,19 +77,52 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
     )
   }
 
+  /** A spreadsheet of every payment shown on this page, for bookkeeping. */
+  function exportAll() {
+    const rows: ExportRow[] = items.map((p) => ({
+      version: p.version,
+      id: p.id,
+      role: p.role,
+      status: p.status,
+      amount: p.amount,
+      payer: p.payer,
+      recipient: p.recipient,
+      arbiter: p.v2?.arbiter,
+      description: p.description,
+      deadline: p.deadline,
+      createdAt: p.createdAt,
+    }))
+    const day = new Date().toISOString().slice(0, 10)
+    // The leading mark lets spreadsheet programs read non-English text correctly
+    downloadFile(`payflow-${NETWORK_KEY}-${day}.csv`, 'text/csv', `\ufeff${buildCsv(rows, NETWORK_KEY)}`)
+  }
+
   const tabs = DIRECTION_TABS.filter((t) => t.key !== 'arbiter' || V2_ENABLED)
   const inDirection = items.filter((p) => p.role === direction)
-  const filtered = inDirection.filter((p) => matchesFilter(p, filter) && matchesQuery(p, query))
+  const filtered = inDirection.filter((p) => matchesFilter(p, filter) && matchesQuery(p, query, nameOf))
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>
-          My Payments
-        </h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-          Track your sent and received payment agreements{V2_ENABLED ? ', and the disputes you are asked to decide' : ''}.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>
+            My Payments
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
+            Track your sent and received payment agreements{V2_ENABLED ? ', and the disputes you are asked to decide' : ''}.
+          </p>
+        </div>
+        {items.length > 0 && (
+          <button
+            onClick={exportAll}
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
+            style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)', color: 'var(--ink-2)' }}
+            title="Download all your payments as a spreadsheet file"
+          >
+            <Download className="size-3.5" />
+            Export CSV
+          </button>
+        )}
       </div>
 
       {/* Direction tabs */}
@@ -216,13 +256,13 @@ export default function MyPayments({ onViewPayment }: MyPaymentsProps) {
                       <div className="mt-0.5 flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>
                         <span>
                           {p.role === 'payer'
-                            ? `To: ${formatAddress(p.recipient)}`
-                            : `From: ${formatAddress(p.payer)}`}
+                            ? `To: ${display(p.recipient)}`
+                            : `From: ${display(p.payer)}`}
                         </span>
                         <span>·</span>
-                        <span style={{ color: expired && p.status === PaymentStatus.Funded ? 'var(--danger)' : undefined }}>
+                        <span style={{ color: expired && (p.status === PaymentStatus.Funded || p.status === PaymentStatus.Created) ? 'var(--danger)' : undefined }}>
                           {formatDeadline(p.deadline)}
-                          {expired && p.status === PaymentStatus.Funded ? ' (expired)' : ''}
+                          {expired && (p.status === PaymentStatus.Funded || p.status === PaymentStatus.Created) ? ' (expired)' : ''}
                         </span>
                       </div>
                     </div>

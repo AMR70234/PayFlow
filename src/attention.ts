@@ -5,6 +5,8 @@ import { PaymentStatus } from './status'
 export interface AttentionInput {
   role: 'payer' | 'recipient' | 'arbiter'
   status: PaymentStatus
+  /** Needed for the first contract, where a payment that expired unfunded needs nothing from anyone. */
+  deadline?: bigint
   v2?: PaymentV2
 }
 
@@ -27,7 +29,9 @@ export function attentionReason(p: AttentionInput, address: string | undefined, 
     const enabled = new Set(availableActions(p.v2, address, now).filter((a) => a.enabled).map((a) => a.id))
     return REASONS.find(([id]) => enabled.has(id))?.[1]
   }
-  if (p.role === 'payer' && p.status === PaymentStatus.Created) return 'Deposit USDC'
+  if (p.role === 'payer' && p.status === PaymentStatus.Created) {
+    return p.deadline !== undefined && BigInt(now) > p.deadline ? undefined : 'Deposit USDC'
+  }
   if (p.role === 'payer' && p.status === PaymentStatus.Funded) return 'Release when the work is done'
   if (p.role === 'recipient' && p.status === PaymentStatus.Released) return 'Claim your USDC'
   return undefined

@@ -36,7 +36,7 @@ export default function RequestLink() {
   const amountValid = isValidAmount(amount)
   const link =
     base && isConnected && address && amountValid
-      ? `${base}/?${buildRequestQuery({ recipient: address, amount, description: note.trim() })}${NETWORK_KEY === 'testnet' ? '&network=testnet' : ''}`
+      ? `${base}/?${buildRequestQuery({ recipient: address, amount, description: note.trim() })}&network=${NETWORK_KEY}`
       : ''
 
   async function handleCopy() {

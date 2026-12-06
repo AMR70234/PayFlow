@@ -12,3 +12,6 @@ export enum PaymentStatus {
   Disputed = 5,
   Resolved = 6,
 }
+
+/** Plain names for exports and logs, in the same order as the enum. */
+export const STATUS_NAMES: readonly string[] = ['Created', 'Funded', 'Released', 'Claimed', 'Refunded', 'Disputed', 'Resolved']

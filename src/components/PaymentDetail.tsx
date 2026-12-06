@@ -30,7 +30,9 @@ import {
 } from '../utils'
 import StatusBadge from './StatusBadge'
 import TxButton from './TxButton'
+import AddressName from './AddressName'
 import CopyButton from './CopyButton'
+import RemindersButton from './RemindersButton'
 import ProgressSteps from './ProgressSteps'
 import { useShareBase } from '../lib/useShareBase'
 
@@ -299,6 +301,7 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
                   <ExternalLink className="size-3 opacity-50" />
                 </a>
                 <CopyButton value={value} label={`${label.toLowerCase()} address`} />
+                <AddressName address={value} />
                 </>
               ) : (
                 <span
@@ -343,6 +346,22 @@ export default function PaymentDetail({ paymentId }: PaymentDetailProps) {
           </span>
           <CopyButton value={shareLink} label="payment link" />
         </div>
+      )}
+
+      {shareLink && (isPayer || isRecipient) && (
+        <RemindersButton
+          url={shareLink}
+          input={{
+            version: 1,
+            id: paymentId,
+            status: payment.status,
+            role: isPayer ? 'payer' : 'recipient',
+            amount: payment.amount,
+            description: payment.description,
+            deadline: payment.deadline,
+            releasedAt: payment.releasedAt,
+          }}
+        />
       )}
 
       <button

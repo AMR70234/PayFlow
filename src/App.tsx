@@ -11,6 +11,7 @@ import Docs from './components/Docs'
 import { useAccount } from 'wagmi'
 import { parsePaymentRequest, type PaymentRequest } from './paymentRequest'
 import { hashFromView, viewFromHash, type View } from './router'
+import { networkQuery } from './network'
 
 export default function App() {
   // Visitors without a connected wallet see the explainer instead of an empty dashboard.
@@ -28,7 +29,7 @@ export default function App() {
 
   // Drop the query from the address bar once it has been read.
   useEffect(() => {
-    if (request) window.history.replaceState(null, '', `${window.location.pathname}#/create`)
+    if (request) window.history.replaceState(null, '', `${window.location.pathname}${networkQuery()}#/create`)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow the browser's back/forward buttons and links such as <a href="#/docs">.

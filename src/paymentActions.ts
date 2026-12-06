@@ -112,9 +112,11 @@ export function availableActions(
 
   switch (p.status) {
     case PaymentStatus.Created: {
+      // Once the deadline has passed nobody can ever fund the payment, so changing or accepting an arbiter is pointless.
+      // The contract would still allow it; we simply do not offer it.
+      const expired = now > deadline
       if (r.payer) {
-        out.push({ id: 'setArbiter', enabled: true })
-        const expired = now > deadline
+        if (!expired) out.push({ id: 'setArbiter', enabled: true })
         const waitingForArbiter = hasArbiter(p) && !p.arbiterAccepted
         out.push({
           id: 'fund',
@@ -126,7 +128,7 @@ export function availableActions(
               : undefined,
         })
       }
-      if (r.recipient && hasArbiter(p) && !p.arbiterAccepted) {
+      if (r.recipient && hasArbiter(p) && !p.arbiterAccepted && !expired) {
         out.push({ id: 'acceptArbiter', enabled: true })
       }
       break
