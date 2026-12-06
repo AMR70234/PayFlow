@@ -69,4 +69,4 @@ bun run dev
 - PayFlowEscrowV2: 0x3db10882fabce63bb65c0b827e7297f28516e8b7 (deployment details are in contracts/contract-metadata/PayFlowEscrowV2.json)
 - Hardened first contract on Testnet: 0x9135e6ae0aabd77fc8c0aaadeb5070703b87b494
 - The app creates new payments with V2 on Testnet; Mainnet still uses the first contract only (V2 waits for an independent review).
-- Tests: forge test (236), bun run test:logic (142 checks), contracts/test-integration/*.fork.ts (run from the project root with bun, needs the fork test environment).
+- Tests: forge test (236), bun run test:logic (165 checks), contracts/test-integration/*.fork.ts (run from the project root with bun, needs the fork test environment).

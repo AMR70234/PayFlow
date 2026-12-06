@@ -1,6 +1,6 @@
 import { useAccount, useReadContract } from 'wagmi'
 import { erc20Abi } from 'viem'
-import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign, Link2, Scale } from 'lucide-react'
+import { Loader2, Plus, ArrowRight, TrendingUp, Clock, CheckCircle2, DollarSign, Link2, Scale, User } from 'lucide-react'
 import { USDC_ADDRESS, TARGET_CHAIN_ID } from '../contract'
 import { PaymentStatus } from '../status'
 import { useMyPayments, MAX_PER_CONTRACT } from '../hooks/useMyPayments'
@@ -230,6 +230,21 @@ export default function Dashboard({
           My Payments
           <ArrowRight className="size-4" />
         </button>
+        {address && (
+          <a
+            href={`#/u/${address}`}
+            className="flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+            style={{
+              background: 'var(--surface-strong)',
+              border: '1px solid var(--border)',
+              color: 'var(--ink-2)',
+            }}
+            title="The public record of this wallet, as anyone can see it"
+          >
+            <User className="size-4" />
+            My public profile
+          </a>
+        )}
       </div>
 
       {/* Recent activity */}

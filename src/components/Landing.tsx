@@ -21,6 +21,7 @@ import { explorerAddress } from '../utils'
 import { REPO_URL } from '../links'
 import CopyButton from './CopyButton'
 import ProtocolStats from './ProtocolStats'
+import GetStarted from './GetStarted'
 
 const STEPS = [
   {
@@ -312,6 +313,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <GetStarted />
 
       {/* FAQ */}
       <section>

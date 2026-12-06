@@ -15,7 +15,7 @@
     "check": "bash scripts/check.sh",
     "contracts:build": "forge build",
     "contracts:test": "forge test",
-    "test:logic": "bun run scripts/test-payment-actions.ts && bun run scripts/test-exports.ts"
+    "test:logic": "bun run scripts/test-payment-actions.ts && bun run scripts/test-exports.ts && bun run scripts/test-profile.ts"
   },
   "dependencies": {
     "@circle-fin/adapter-viem-v2": "^1.18.0",

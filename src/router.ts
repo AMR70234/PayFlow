@@ -10,6 +10,7 @@ export type View =
   | { page: 'detail'; paymentId: bigint; version: 1 | 2 }
   | { page: 'my-payments' }
   | { page: 'docs' }
+  | { page: 'profile'; address: string }
 
 const MAX_ID_DIGITS = 12
 
@@ -28,6 +29,9 @@ export function viewFromHash(hash: string): View {
       return { page: 'my-payments' }
     case 'docs':
       return { page: 'docs' }
+    case 'u':
+      // A profile address must be exactly 0x plus 40 hex digits, nothing else.
+      return /^0x[0-9a-fA-F]{40}$/.test(arg) ? { page: 'profile', address: arg } : { page: 'dashboard' }
     case 'payment':
       // Only plain positive integers are accepted, so a crafted link cannot feed anything else to the contract.
       if (isId(arg)) return { page: 'detail', paymentId: BigInt(arg), version: 1 }
@@ -48,6 +52,8 @@ export function hashFromView(view: View): string {
       return '#/payments'
     case 'docs':
       return '#/docs'
+    case 'profile':
+      return `#/u/${view.address}`
     case 'detail':
       return view.version === 2
         ? `#/payment/v2/${view.paymentId.toString()}`

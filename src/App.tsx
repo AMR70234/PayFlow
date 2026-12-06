@@ -8,6 +8,7 @@ import MyPayments from './components/MyPayments'
 import RequestLink from './components/RequestLink'
 import Landing from './components/Landing'
 import Docs from './components/Docs'
+import ProfilePage from './components/ProfilePage'
 import { useAccount } from 'wagmi'
 import { parsePaymentRequest, type PaymentRequest } from './paymentRequest'
 import { hashFromView, viewFromHash, type View } from './router'
@@ -66,6 +67,7 @@ export default function App() {
       case 'detail': return `Payment #${Number(view.paymentId)}`
       case 'my-payments': return 'My Payments'
       case 'docs': return 'Docs'
+      case 'profile': return 'Public profile'
       default: return undefined
     }
   }
@@ -95,6 +97,10 @@ export default function App() {
       {view.page === 'request' && <RequestLink />}
 
       {view.page === 'docs' && <Docs />}
+
+      {view.page === 'profile' && (
+        <ProfilePage address={view.address} onBack={() => go({ page: 'dashboard' })} />
+      )}
 
       {view.page === 'detail' &&
         (view.version === 2 ? (
